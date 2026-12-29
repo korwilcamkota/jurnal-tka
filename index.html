@@ -269,8 +269,109 @@ function vPaket(){
     $('isi').innerHTML='<main><h2>Uji Kompetensi</h2><div class="kartu gulir"><table><tr><th>Nama</th><th>Mapel</th><th class="p">Soal</th><th>Dibuat oleh</th><th class="p">Diunduh</th><th>Unduh Word</th></tr>'+r.map(function(p){return'<tr><td>'+e(p.nama)+'</td><td>'+e(p.mapel)+'</td><td class="p">'+p.jumlah+'</td><td>'+e(p.asal)+'</td><td class="p">'+p.unduh+'×</td><td><button class="k" data-u="'+e(p.id)+'">Naskah soal</button> <button class="k s" data-k="'+e(p.id)+'">Kunci</button></td></tr>'}).join('')+'</table>'+(r.length?'':'<p>Belum ada Uji Kompetensi. Susun dari tab Bank Soal.</p>')+'</div></main>';
     document.querySelectorAll('[data-u],[data-k]').forEach(function(b){b.onclick=function(){
       b.disabled=true;pesan('Menyiapkan berkas…');
-      panggil('paketUnduh',{id:b.dataset.u||b.dataset.k,jenis:b.dataset.k?'kunci':'soal'}).then(function(f){unduh(f);vPaket()},function(){b.disabled=false});
+      unduhNaskah(b.dataset.u||b.dataset.k,!!b.dataset.k).then(vPaket,function(){b.disabled=false});
     }});
+  });
+}
+
+/* ---------- berkas Word naskah dan kunci (disusun di peramban) ---------- */
+var LIB_WORD='https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js';
+function muatWord(){return window.docx?Promise.resolve():new Promise(function(ok,gagal){var t=document.createElement('script');t.src=LIB_WORD;t.onload=ok;t.onerror=function(){t.remove();pesan('Gagal memuat penyusun Word. Periksa internet.');gagal()};document.head.appendChild(t)})}
+function ukurGambar(url){return new Promise(function(ok){var i=new Image();i.onload=function(){var bin=atob(url.split(',')[1]),u=new Uint8Array(bin.length);for(var k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);ok({data:u,w:i.width,h:i.height})};i.onerror=function(){ok(null)};i.src=url})}
+function tahunIni(){var d=new Date(),y=d.getFullYear();return d.getMonth()>=6?y+'/'+(y+1):(y-1)+'/'+y}
+function buatWord(isi,kunci){
+  var url=Object.assign({},isi.berkas);isi.soal.forEach(function(q){if(q.unggahan)url['unggah:'+q.id]=q.unggahan});
+  var nama=Object.keys(url);
+  return muatWord().then(function(){return Promise.all(nama.map(function(n){return ukurGambar(url[n])}))}).then(function(g){
+    var G={};nama.forEach(function(n,i){G[n]=g[i]});
+    return docx.Packer.toBlob(susunWord(isi,G,kunci));
+  });
+}
+function susunWord(isi,G,kunci){
+  var D=window.docx,T=D.TextRun,C=D.AlignmentType.CENTER,isiHal=[];
+  var TANPA={style:D.BorderStyle.NONE,size:0,color:'FFFFFF'},GARIS={style:D.BorderStyle.SINGLE,size:6,color:'000000'};
+  function P(teks,o){o=o||{};return new D.Paragraph(Object.assign({children:[new T({text:teks,bold:o.b,italics:o.i,size:(o.s||11)*2})],spacing:{after:o.a===undefined?80:o.a,before:o.bef||0,line:259,lineRule:'auto'}},o.p||{}))}
+  function gambar(n,maksL,maksT,par){var x=G[n];if(!x)return null;/* gambar pendek adalah rumus/pecahan beresolusi tinggi: kecilkan seukuran teks */
+    var k=Math.min(x.h<=200?0.35:1,maksL/x.w,maksT/x.h);
+    return new D.Paragraph(Object.assign({alignment:C,spacing:{before:60,after:100},children:[new D.ImageRun({data:x.data,transformation:{width:Math.round(x.w*k),height:Math.round(x.h*k)}})]},par||{}))}
+  /* teks berpenanda gambar menjadi deretan paragraf */
+  function blok(teks,o,maksL,maksT){var out=[];String(teks).split(/(\[\[GAMBAR:[^\]]+\]\])/).forEach(function(bag){
+    var m=bag.match(/^\[\[GAMBAR:([^\]]+)\]\]$/);
+    if(m){var g=gambar(m[1],maksL,maksT);if(g)out.push(g);return}
+    bag.split('\n').forEach(function(b){if(b.trim())out.push(P(b.trim(),o))})});return out}
+  function sel(anak,lebar,o){o=o||{};return new D.TableCell({children:anak,width:{size:lebar,type:D.WidthType.DXA},margins:{top:50,bottom:50,left:100,right:100},verticalAlign:D.VerticalAlign.CENTER,borders:o.polos?{top:TANPA,bottom:TANPA,left:TANPA,right:TANPA}:undefined})}
+  function tabel(lebar,baris,kepala){return new D.Table({columnWidths:lebar,width:{size:lebar.reduce(function(a,b){return a+b},0),type:D.WidthType.DXA},rows:baris.map(function(r,i){return new D.TableRow({children:r,cantSplit:true,tableHeader:kepala&&i===0})})})}
+  var judul=isi.nama.toUpperCase(),mapel=isi.mapel;
+  isiHal.push(P(kunci?'KUNCI JAWABAN DAN PEMBAHASAN':'NASKAH SOAL',{b:1,s:12,a:0,p:{alignment:C}}),
+    P(judul,{b:1,s:14,a:0,p:{alignment:C}}),
+    P('Persiapan Tes Kemampuan Akademik (TKA) SD',{b:1,s:12,a:0,p:{alignment:C}}),
+    P('Mata Pelajaran '+mapel+' · Tahun Pelajaran '+tahunIni(),{s:12,a:0,p:{alignment:C}}));
+  if(isi.asal&&isi.asal!=='Tim Korwil')isiHal.push(P(isi.asal,{s:12,a:0,p:{alignment:C}}));
+  if(kunci){
+    var w=[700,2300,7400];
+    isiHal.push(P('',{a:120}),tabel(w,[['No','Kunci','Rincian']].concat(isi.soal.map(function(q,i){return[String(i+1),q.kunci,q.rincian]})).map(function(r,i){return r.map(function(t,k){return sel([P(t,{b:i===0,s:10,a:0})],w[k])})}),true));
+    isi.soal.forEach(function(q,i){
+      if(!q.pembahasan)return;
+      isiHal.push(P('Soal '+(i+1),{b:1,s:12,bef:200,p:{keepNext:true,border:{bottom:GARIS}}}));
+      blok(q.pembahasan,{s:10.5,a:40},360,230).forEach(function(x){isiHal.push(x)});
+    });
+  }else{
+    isiHal.push(P('Nama: ...............................................     Kelas: ..........     Tanggal: ......................',{bef:240,a:200}),
+      P('Petunjuk Pengerjaan',{b:1,s:12,p:{border:{bottom:GARIS},keepNext:true}}));
+    var n={PG:0,MCMA:0,KAT:0};isi.soal.forEach(function(q){n[q.tipe]++});
+    var bentuk=[[n.PG,'Pilihan Ganda (pilih satu jawaban)'],[n.MCMA,'Pilihan Ganda Kompleks (jawaban benar lebih dari satu)'],[n.KAT,'Pilihan Ganda Kompleks Kategori (tentukan pilihan untuk setiap pernyataan)']].filter(function(x){return x[0]}).map(function(x){return x[1]+': '+x[0]+' soal'});
+    ['Naskah ini memuat '+isi.soal.length+' soal '+mapel+'.','Bentuk soal: '+bentuk.join('; ')+'.','Bacalah teks atau informasi dengan cermat sebelum menjawab soal yang menyertainya.'].concat(n.MCMA||n.KAT?['Tanda ○ berarti pilih satu pada setiap pernyataan; tanda ☐ berarti boleh memilih lebih dari satu.']:[]).forEach(function(t){isiHal.push(P(t,{a:40,p:{bullet:{level:0}}}))});
+    isiHal.push(P('Soal '+mapel,{b:1,s:12,bef:240,p:{border:{bottom:GARIS},keepNext:true}}));
+    var lama='',teksKe=0,sebutan=mapel==='Matematika'?'Informasi':'Teks';
+    isi.soal.forEach(function(q,i){
+      if(q.stimulus&&q.stimulus!==lama){
+        var akhir=i;while(isi.soal[akhir+1]&&isi.soal[akhir+1].stimulus===q.stimulus)akhir++;
+        teksKe++;
+        isiHal.push(P('Bacalah '+sebutan.toLowerCase()+' berikut untuk menjawab soal nomor '+(i+1)+(akhir>i?'–'+(akhir+1):'')+'.',{i:1,s:10,bef:200,a:40,p:{keepNext:true}}),P(sebutan+' '+teksKe,{b:1,s:12,p:{keepNext:true}}));
+        var baris=q.stimulus.split('\n'),kepala=baris.length>1&&baris[0].length<90&&baris[0].indexOf('[[')<0&&!/[.:!?]$/.test(baris[0].trim());
+        if(kepala)isiHal.push(P(baris.shift().trim(),{b:1,s:10.5,p:{alignment:C,keepNext:true}}));
+        blok(baris.join('\n'),{s:10.5,p:{alignment:D.AlignmentType.JUSTIFIED,indent:{left:280}}},380,300).forEach(function(x){isiHal.push(x)});
+      }
+      lama=q.stimulus;
+      isiHal.push(P('Soal '+(i+1),{b:1,s:12,bef:200,p:{keepNext:true,keepLines:true,border:{bottom:GARIS}}}));
+      if(q.unggahan){var u=gambar('unggah:'+q.id,360,250,{keepNext:true});if(u)isiHal.push(u)}
+      /* petunjuk cara menjawab dicetak miring, terpisah dari pertanyaan */
+      var tanya=q.pertanyaan.split('\n'),petunjuk=[];
+      while(tanya.length>1&&/^\s*(Pilih|Klik|Tentukan|Berilah|Beri |Centang|Jawaban benar)/i.test(tanya[tanya.length-1]))petunjuk.unshift(tanya.pop().trim());
+      blok(tanya.join('\n'),{p:{indent:{left:425},keepNext:true}},360,260).forEach(function(x){isiHal.push(x)});
+      if(q.tipe==='MCMA'&&!petunjuk.length)petunjuk=['Pilih semua jawaban yang benar. Jawaban benar lebih dari satu.'];
+      if(q.tipe==='KAT'&&!petunjuk.length)petunjuk=['Tentukan '+q.kategori.replace(' / ',' atau ')+' untuk setiap pernyataan.'];
+      if(petunjuk.length)isiHal.push(P(petunjuk.join(' '),{i:1,s:10,p:{keepNext:true}}));
+      var opsi=['a','b','c','d'].filter(function(k){return q[k]}),bergambar=opsi.some(function(k){return q[k].indexOf('[[GAMBAR:')>=0});
+      if(q.tipe==='KAT'){
+        var kat=q.kategori.split(' / '),w=[7000,1700,1700];
+        isiHal.push(tabel(w,[[sel([P('Pernyataan',{b:1,a:0})],w[0]),sel([P(kat[0],{b:1,a:0,p:{alignment:C}})],w[1]),sel([P(kat[1],{b:1,a:0,p:{alignment:C}})],w[2])]].concat(opsi.map(function(k){return[sel(blok(q[k],{a:0},300,150),w[0]),sel([P('○',{a:0,p:{alignment:C}})],w[1]),sel([P('○',{a:0,p:{alignment:C}})],w[2])]})),true),P('',{a:0}));
+      }else if(bergambar&&q.tipe==='PG'){
+        var sl=opsi.map(function(k){return sel([P(k.toUpperCase()+'.',{b:1,a:0})].concat(blok(q[k],{a:0},220,170)),5200,{polos:1})}),br=[];
+        for(var j=0;j<sl.length;j+=2)br.push([sl[j],sl[j+1]||sel([P('',{a:0})],5200,{polos:1})]);
+        isiHal.push(tabel([5200,5200],br),P('',{a:0}));
+      }else opsi.forEach(function(k,j){
+        var tanda=q.tipe==='PG'?k.toUpperCase()+'.':'☐  ('+(j+1)+')',dalam=q.tipe==='PG'?360:720,lanjut=j<opsi.length-1;
+        var ada=q[k].indexOf('[[GAMBAR:')>=0;
+        isiHal.push(P(tanda+(ada?'':'\t'+q[k]),{a:40,p:{indent:{left:425+dalam,hanging:dalam},tabStops:[{type:'left',position:425+dalam}],keepNext:lanjut||ada}}));
+        if(ada)blok(q[k],{p:{indent:{left:425+dalam}}},240,170).forEach(function(x){isiHal.push(x)});
+      });
+    });
+  }
+  return new D.Document({styles:{default:{document:{run:{font:'Arial',size:22}}}},sections:[{
+    properties:{page:{size:{width:12240,height:18720},margin:{top:720,bottom:720,left:720,right:720,footer:360}}},
+    footers:{default:new D.Footer({children:[new D.Paragraph({alignment:C,children:[new T({size:17,children:[(kunci?'Kunci ':'')+isi.nama+' · '+mapel+' · Halaman ',D.PageNumber.CURRENT]})]})]})},
+    children:isiHal}]});
+}
+function unduhNaskah(id,kunci){
+  return panggil('paketIsi',{id:id,jenis:kunci?'kunci':'soal'}).then(function(isi){
+    return buatWord(isi,kunci).then(function(blob){
+      var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=((kunci?'Kunci ':'Soal ')+isi.nama+' '+isi.mapel).replace(/[^\w\d ._-]/g,' ')+'.docx';document.body.appendChild(a);a.click();a.remove();pesan('Berkas Word diunduh.');
+    });
+  },function(x){
+    /* server belum diperbarui: pakai tata letak lama */
+    if(!/Aksi tidak dikenal/.test(x&&x.message))throw x;
+    return panggil('paketUnduh',{id:id,jenis:kunci?'kunci':'soal'}).then(unduh);
   });
 }
 
