@@ -367,11 +367,12 @@ function vBank(){
 }
 function gambarBank(){
   var ada={};SOAL.forEach(function(q){if(q.paket)ada[q.paket]=1});
-  var h='<div class="tata"><aside><div class="judul-samping">'+ik('saring')+'Filter Soal</div><label>Mata pelajaran</label><select id="bm2">'+opsi(MAPEL.map(function(m){return[m,m]}),F.mapel)+'</select><label>Paket asal</label><select id="bpk">'+opsi([['','Semua paket']].concat(Object.keys(ada).sort().map(function(p){return[p,'Paket '+p]})),SARING.paket)+'</select><label>Cari kata</label><input id="bc" value="'+e(SARING.cari)+'" placeholder="lalu tekan Enter"><p class="susun"><button id="baru">+ Tambah soal</button></p><p class="kecil susun"><b>Susun Uji Kompetensi:</b> centang '+JML+' soal satu mata pelajaran, lalu tekan tombol di bawah. Nomor urutnya diberikan otomatis.</p><p class="susun">Terpilih: <b><span id="jp">0</span> dari '+JML+'</b> soal</p><p class="susun"><button id="bp">Buat Uji Kompetensi</button></p></aside><main>'+kepala('bank','Bank Soal per Target dan Rincian','Klik sebuah rincian untuk melihat soalnya')+'<div class="kartu" id="pohon"></div></main></div>';
+  if(!ME.admin)SARING.paket='';  // paket asal hanya urusan admin
+  var h='<div class="tata"><aside><div class="judul-samping">'+ik('saring')+'Filter Soal</div><label>Mata pelajaran</label><select id="bm2">'+opsi(MAPEL.map(function(m){return[m,m]}),F.mapel)+'</select>'+(ME.admin?'<label>Paket asal</label><select id="bpk">'+opsi([['','Semua paket']].concat(Object.keys(ada).sort().map(function(p){return[p,'Paket '+p]})),SARING.paket)+'</select>':'')+'<label>Cari kata</label><input id="bc" value="'+e(SARING.cari)+'" placeholder="lalu tekan Enter"><p class="susun"><button id="baru">+ Tambah soal</button></p><p class="kecil susun"><b>Susun Uji Kompetensi:</b> centang '+JML+' soal satu mata pelajaran, lalu tekan tombol di bawah. Nomor urutnya diberikan otomatis.</p><p class="susun">Terpilih: <b><span id="jp">0</span> dari '+JML+'</b> soal</p><p class="susun"><button id="bp">Buat Uji Kompetensi</button></p></aside><main>'+kepala('bank','Bank Soal per Target dan Rincian','Klik sebuah rincian untuk melihat soalnya')+'<div class="kartu" id="pohon"></div></main></div>';
   $('isi').innerHTML=h;
   isiPohon();
   $('bm2').onchange=function(){F.mapel=this.value;PILIH={};hitungPilih();isiPohon()};
-  $('bpk').onchange=function(){SARING.paket=this.value;isiPohon()};
+  if($('bpk'))$('bpk').onchange=function(){SARING.paket=this.value;isiPohon()};
   $('bc').onchange=function(){SARING.cari=this.value;isiPohon()};
   $('baru').onclick=function(){formSoal({mapel:F.mapel,tipe:'PG'})};
   $('bp').onclick=function(){
@@ -427,7 +428,7 @@ function tombol(q,a,l,c){return'<button class="k '+(c||'s')+'" data-a="'+a+'" da
 function kartuSoal(q){
   var milik=!ME.pengawas&&(ME.admin||q.sekolahId===ME.sekolahId),h='<div class="kartu" style="margin:8px 0 0">';
   if(q.status==='Disetujui')h+='<input type="checkbox" data-pilih="'+e(q.id)+'"'+(PILIH[q.id]?' checked':'')+'> ';
-  if(q.paket)h+='<b>'+e(q.id)+'</b> ';
+  if(q.paket&&ME.admin)h+='<b>'+e(q.id)+'</b> ';  // kode soal memuat huruf paket
   h+=e(polos(q.pertanyaan).slice(0,140))+'<div><span class="cap">'+TIPE[q.tipe]+'</span>'+(q.level?'<span class="cap">'+e(q.level)+'</span>':'')+'<span class="cap">'+e(q.status)+'</span><span class="cap"><b>Dipakai '+q.pakai+'×</b> tryout</span><span class="cap">Diunduh '+q.unduh+'×</span><span class="cap">'+e(q.asal)+'</span></div>';
   h+=tombol(q,'lihat','Lihat soal');
   if(milik&&!q.terkunci)h+=tombol(q,'ubah','Ubah');
