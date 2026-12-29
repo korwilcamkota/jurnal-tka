@@ -146,7 +146,25 @@ var JML=10, MAPEL=['Bahasa Indonesia','Matematika'], TIPE={PG:'Pilihan ganda',MC
 function $(id){return document.getElementById(id)}
 function e(s){return String(s===undefined||s===null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function pesan(t){var p=$('pesan');p.textContent=t;p.style.display='block';clearTimeout(p._t);p._t=setTimeout(function(){p.style.display='none'},4500)}
+/* Daftar yang pernah dibuka ditampilkan langsung dari ingatan, lalu diperbarui di belakang.
+   Ingatan dikosongkan setiap ada perubahan data. */
+var CEPAT={},GEN=0,HANYA_BACA={masuk:1,soalList:1,soalDetail:1,paketList:1,paketIsi:1,paketUnduh:1,tryoutList:1,tryoutDetail:1,rekap:1,rekapUnduh:1,jurnalUnduh:1};
+function lupakan(){CEPAT={};GEN++}
+function cepat(aksi,data,wadah,gambar){
+  var k=KODE+aksi+JSON.stringify(data||{}),lama=CEPAT[k],g=GEN;
+  if(lama)gambar(JSON.parse(lama));
+  var tanda=wadah()&&wadah().firstChild;
+  panggil(aksi,data).then(function(r){
+    var baru=JSON.stringify(r);if(g===GEN)CEPAT[k]=baru;
+    if(gambar&&lama!==baru&&(!tanda||tanda.isConnected))gambar(r);
+  },function(){});
+}
+function pramuat(aksi,data){var k=KODE+aksi+JSON.stringify(data||{}),g=GEN;panggil(aksi,data).then(function(r){if(g===GEN)CEPAT[k]=JSON.stringify(r)},function(){})}
 function panggil(aksi,data){
+  if(!HANYA_BACA[aksi]){lupakan();return kirim(aksi,data).then(function(v){lupakan();return v},function(x){lupakan();throw x})}
+  return kirim(aksi,data);
+}
+function kirim(aksi,data){
   if(API_URL.indexOf('https://script.google.com/')!==0){pesan('Alamat server belum diisi di index.html.');return Promise.reject()}
   /* Tanpa header khusus agar Apps Script bisa menerima permintaan lintas situs. */
   return fetch(API_URL,{method:'POST',body:JSON.stringify({kode:KODE,aksi:aksi,data:data||{}})})
@@ -266,7 +284,7 @@ function lembar(u,saya){
 
 function masuk(){
   KODE=$('kode').value.trim().toUpperCase();$('bm').disabled=true;
-  panggil('masuk').then(function(r){if(r.versi!==2){pesan('Server belum versi 2. Perbarui Apps Script lalu buat deployment versi baru.');$('bm').disabled=false;return}ME=r;kerangka();buka('rekap')},function(){$('bm').disabled=false});
+  panggil('masuk').then(function(r){if(r.versi!==2){pesan('Server belum versi 2. Perbarui Apps Script lalu buat deployment versi baru.');$('bm').disabled=false;return}ME=r;lupakan();kerangka();buka('rekap');pramuat('paketList');pramuat('tryoutList',F)},function(){$('bm').disabled=false});
 }
 function kerangka(){
   var tabs=[['rekap','Rekap Daya Serap'],['bank','Bank Soal'],['paket','Uji Kompetensi'],['jurnal','Jurnal']];
@@ -440,7 +458,7 @@ function formSoal(q){
 /* Paket A-K bawaan bank soal hanya terlihat oleh admin; sekolah meramu sendiri. */
 function ujiSaja(r){return ME.admin?r:r.filter(function(p){return !/^P-(BIN|MAT)-[A-K]$/.test(p.id)})}
 function vPaket(){
-  panggil('paketList').then(function(r){
+  cepat('paketList',{},function(){return $('isi')},function(r){
     if(TAB!=='paket')return;r=ujiSaja(r);
     var guru=!ME.admin&&!ME.pengawas;
     $('isi').innerHTML='<main>'+kepala('uji','Uji Kompetensi',guru?'Kerjakan lewat web (hemat kertas) atau cetak lalu unggah nilainya':'Naskah soal dan kunci jawaban dalam berkas Word')+
@@ -780,7 +798,7 @@ function detail(id){
 
 /* ---------- jurnal ---------- */
 function vJurnal(){filterSamping(function(){
-  panggil('tryoutList',F).then(function(r){
+  cepat('tryoutList',F,function(){return $('hasil')},function(r){
     if(TAB!=='jurnal')return;
     $('hasil').innerHTML=kepala('jurnal','Jurnal Persiapan TKA','Catatan kegiatan tryout')+saringan(['SD',F.mapel,F.tahun||'Semua tahun'])+'<div class="kartu gulir">'+h3('jurnal','Daftar Kegiatan')+'<table><tr><th>Tanggal</th><th>Sekolah / Guru</th><th>Uji Kompetensi</th><th class="p">Murid</th><th class="p">Rata-rata</th><th class="p">Foto</th><th></th></tr>'+r.map(function(x){return'<tr><td>'+e(x.tanggal)+'</td><td>'+e(x.sekolah)+'<br><span class="kecil">'+e(x.guru)+'</span></td><td>'+e(x.paket)+'</td><td class="p">'+x.peserta+'</td><td class="p">'+x.rata+'</td><td class="p">'+x.jumlahFoto+'</td><td><button class="k" data-d="'+e(x.id)+'">Analisis</button>'+(ME.admin?' <button class="h" data-h="'+e(x.id)+'">Hapus</button>':'')+'</td></tr>'}).join('')+'</table>'+(r.length?'':'<p>Belum ada kegiatan.</p>')+'</div><button id="uj">Unduh jurnal (Word)</button>';
     document.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){detail(b.dataset.d)}});
