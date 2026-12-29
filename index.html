@@ -148,18 +148,21 @@ function e(s){return String(s===undefined||s===null?'':s).replace(/[&<>"']/g,fun
 function pesan(t){var p=$('pesan');p.textContent=t;p.style.display='block';clearTimeout(p._t);p._t=setTimeout(function(){p.style.display='none'},4500)}
 /* Daftar yang pernah dibuka ditampilkan langsung dari ingatan, lalu diperbarui di belakang.
    Ingatan dikosongkan setiap ada perubahan data. */
-var CEPAT={},GEN=0,HANYA_BACA={masuk:1,soalList:1,soalDetail:1,paketList:1,paketIsi:1,paketUnduh:1,tryoutList:1,tryoutDetail:1,rekap:1,rekapUnduh:1,jurnalUnduh:1};
-function lupakan(){CEPAT={};GEN++}
+var CEPAT={},JALAN={},GEN=0,HANYA_BACA={masuk:1,soalList:1,soalDetail:1,paketList:1,paketIsi:1,paketUnduh:1,tryoutList:1,tryoutDetail:1,rekap:1,rekapUnduh:1,jurnalUnduh:1};
+function lupakan(){CEPAT={};JALAN={};GEN++}
+/* satu permintaan yang sama tidak dikirim dua kali selagi masih ditunggu */
+function ambil(k,aksi,data){
+  if(JALAN[k])return JALAN[k];
+  var g=GEN,j=panggil(aksi,data).then(function(r){var t=JSON.stringify(r);if(g===GEN){CEPAT[k]=t;delete JALAN[k]}return t},function(x){if(g===GEN)delete JALAN[k];throw x});
+  return JALAN[k]=j;
+}
 function cepat(aksi,data,wadah,gambar){
-  var k=KODE+aksi+JSON.stringify(data||{}),lama=CEPAT[k],g=GEN;
+  var k=KODE+aksi+JSON.stringify(data||{}),lama=CEPAT[k];
   if(lama)gambar(JSON.parse(lama));
   var tanda=wadah()&&wadah().firstChild;
-  panggil(aksi,data).then(function(r){
-    var baru=JSON.stringify(r);if(g===GEN)CEPAT[k]=baru;
-    if(gambar&&lama!==baru&&(!tanda||tanda.isConnected))gambar(r);
-  },function(){});
+  ambil(k,aksi,data).then(function(baru){if(lama!==baru&&(!tanda||tanda.isConnected))gambar(JSON.parse(baru))},function(){});
 }
-function pramuat(aksi,data){var k=KODE+aksi+JSON.stringify(data||{}),g=GEN;panggil(aksi,data).then(function(r){if(g===GEN)CEPAT[k]=JSON.stringify(r)},function(){})}
+function pramuat(aksi,data){ambil(KODE+aksi+JSON.stringify(data||{}),aksi,data).catch(function(){})}
 function panggil(aksi,data){
   if(!HANYA_BACA[aksi]){lupakan();return kirim(aksi,data).then(function(v){lupakan();return v},function(x){lupakan();throw x})}
   return kirim(aksi,data);
@@ -284,7 +287,7 @@ function lembar(u,saya){
 
 function masuk(){
   KODE=$('kode').value.trim().toUpperCase();$('bm').disabled=true;
-  panggil('masuk').then(function(r){if(r.versi!==2){pesan('Server belum versi 2. Perbarui Apps Script lalu buat deployment versi baru.');$('bm').disabled=false;return}ME=r;lupakan();kerangka();buka('rekap');pramuat('paketList');pramuat('tryoutList',F)},function(){$('bm').disabled=false});
+  panggil('masuk').then(function(r){if(r.versi!==2){pesan('Server belum versi 2. Perbarui Apps Script lalu buat deployment versi baru.');$('bm').disabled=false;return}ME=r;lupakan();kerangka();buka('rekap');pramuat('soalList');pramuat('paketList');pramuat('tryoutList',F)},function(){$('bm').disabled=false});
 }
 function kerangka(){
   var tabs=[['rekap','Rekap Daya Serap'],['bank','Bank Soal'],['paket','Uji Kompetensi'],['jurnal','Jurnal']];
@@ -342,7 +345,7 @@ function blokCapaian(mapel,dasar,kolom,aksi){
 }
 function angka(list){var g=['sekolah','orang','naik','pita'];return'<div class="angka">'+list.map(function(x,i){return'<div><i>'+ik(g[i%4])+'</i><span><small>'+x[0]+'</small><b>'+e(x[1])+'</b></span></div>'}).join('')+'</div>'}
 function vRekap(){filterSamping(function(){
-  panggil('rekap',F).then(function(r){
+  cepat('rekap',F,function(){return $('hasil')},function(r){
     if(TAB!=='rekap')return;
     var k=r.statKorwil,s=r.statSekolah,kol=[];
     if(r.sekolahId)kol.push(['Sekolah',r.sekolah]);
@@ -360,7 +363,7 @@ function namaRincian(P,hid){return String(hid).split(',').map(function(h){return
 function polos(s){return String(s).replace(/\[\[GAMBAR:[^\]]*\]\]/g,' [gambar] ')}
 function kaya(s,berkas){return e(s).replace(/\[\[GAMBAR:([^\]]+)\]\]/g,function(x,n){return berkas[n]?'<img style="max-width:100%;max-height:230px;display:block;margin:6px 0" src="'+berkas[n]+'" alt="'+n+'">':'[gambar '+n+']'}).replace(/\n/g,'<br>')}
 function vBank(){
-  panggil('soalList').then(function(r){if(TAB!=='bank')return;SOAL=r;gambarBank()});
+  cepat('soalList',{},function(){return $('isi')},function(r){if(TAB!=='bank')return;SOAL=r;gambarBank()});
 }
 function gambarBank(){
   var ada={};SOAL.forEach(function(q){if(q.paket)ada[q.paket]=1});
@@ -496,6 +499,9 @@ function vPaket(){
 
 /* ---------- kode soal untuk murid ---------- */
 function tautanSoal(pin){return location.origin+location.pathname+'?soal='+pin}
+/* server diminta menyusun soal lebih dulu, sehingga murid pertama tidak menunggu lama */
+var SIAP={};
+function siapkanSoal(pin){if(SIAP[pin])return;SIAP[pin]=1;fetch(API_URL,{method:'POST',body:JSON.stringify({aksi:'muridMasuk',data:{pin:pin}})}).catch(function(){delete SIAP[pin]})}
 function dialogSesi(p,sorot){
   var d=$('dlg'),ada=p.sesi||[];
   d.innerHTML='<h3>'+e(p.nama)+' · '+e(p.mapel)+'</h3>'+
@@ -505,7 +511,8 @@ function dialogSesi(p,sorot){
     '<div class="baris"><div><label for="sk">Kelas / rombel</label><input id="sk" value="VI" maxlength="20"></div><div><label for="sg">Nama guru</label><input id="sg" maxlength="80"></div></div><p><button id="sb">Buat kode soal</button> <button class="s" id="tutup">Tutup jendela</button></p>';
   if(!d.open)d.showModal();
   function segar(){return panggil('paketList').then(function(r){var q=r.filter(function(x){return x.id===p.id})[0];dialogSesi(q)})}
-  function buka(kelas,nama){return panggil('sesiBuka',{paketId:p.id,kelas:kelas,guru:nama}).then(segar)}
+  function buka(kelas,nama){return panggil('sesiBuka',{paketId:p.id,kelas:kelas,guru:nama}).then(function(pin){siapkanSoal(pin);return segar()})}
+  ada.forEach(function(x){if(x.buka)siapkanSoal(x.pin)});
   $('tutup').onclick=function(){d.close();if(TAB==='paket')vPaket()};
   $('sb').onclick=function(){var b=this;b.disabled=true;buka($('sk').value,$('sg').value).catch(function(){b.disabled=false})};
   d.querySelectorAll('[data-lagi]').forEach(function(b){b.onclick=function(){b.disabled=true;buka(b.dataset.lagi,b.dataset.nama)}});
