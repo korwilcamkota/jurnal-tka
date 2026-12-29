@@ -63,7 +63,7 @@ dialog{border:1px solid var(--garis);border-radius:14px;width:min(720px,94vw);ma
 /* GANTI dengan alamat Web app Apps Script (berakhiran /exec) */
 var API_URL='https://script.google.com/macros/s/AKfycbxY7wpjBRbIClX6Y-P0G_1eBQNz3U3q-qEMojAxzbXGgCtFi9xhzUtL49q4vFVtR8al/exec';
 var KODE='', ME=null, TAB='rekap', SARING={paket:'',cari:''}, F={mapel:'Bahasa Indonesia',tahun:'',sekolahId:''}, PILIH={}, SOAL=[], TRY={siswa:[],paketId:'',n:0};
-var MAPEL=['Bahasa Indonesia','Matematika'], TIPE={PG:'Pilihan ganda',MCMA:'PG kompleks (jawaban lebih dari satu)',KAT:'PG kompleks kategori (Benar/Salah dan sejenisnya)'};
+var JML=10, MAPEL=['Bahasa Indonesia','Matematika'], TIPE={PG:'Pilihan ganda',MCMA:'PG kompleks (jawaban lebih dari satu)',KAT:'PG kompleks kategori (Benar/Salah dan sejenisnya)'};
 function $(id){return document.getElementById(id)}
 function e(s){return String(s===undefined||s===null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function pesan(t){var p=$('pesan');p.textContent=t;p.style.display='block';clearTimeout(p._t);p._t=setTimeout(function(){p.style.display='none'},4500)}
@@ -96,7 +96,7 @@ function masuk(){
   panggil('masuk').then(function(r){if(r.versi!==2){pesan('Server belum versi 2. Perbarui Apps Script lalu buat deployment versi baru.');$('bm').disabled=false;return}ME=r;kerangka();buka('rekap')},function(){$('bm').disabled=false});
 }
 function kerangka(){
-  var tabs=[['rekap','Rekap Daya Serap'],['bank','Bank Soal'],['paket','Paket Soal'],['tryout','Unggah Tryout'],['jurnal','Jurnal']];
+  var tabs=[['rekap','Rekap Daya Serap'],['bank','Bank Soal'],['paket','Uji Kompetensi'],['tryout','Unggah Tryout'],['jurnal','Jurnal']];
   if(ME.admin){tabs.splice(3,1);tabs.push(['atur','Pengaturan'])}
   $('app').innerHTML='<header><div><b>Jurnal Persiapan TKA SD</b><div class="kecil">'+e(ME.nama)+'</div></div><nav>'+tabs.map(function(t){return'<button data-t="'+t[0]+'">'+t[1]+'</button>'}).join('')+'<button class="s" id="keluar">Keluar</button></nav></header><div id="isi"></div>';
   document.querySelectorAll('nav [data-t]').forEach(function(b){b.onclick=function(){buka(b.dataset.t)}});
@@ -170,7 +170,7 @@ function vBank(){
 }
 function gambarBank(){
   var ada={};SOAL.forEach(function(q){if(q.paket)ada[q.paket]=1});
-  var h='<div class="tata"><aside><label>Mata pelajaran</label><select id="bm2">'+opsi(MAPEL.map(function(m){return[m,m]}),F.mapel)+'</select><label>Paket asal</label><select id="bpk">'+opsi([['','Semua paket']].concat(Object.keys(ada).sort().map(function(p){return[p,'Paket '+p]})),SARING.paket)+'</select><label>Cari kata</label><input id="bc" value="'+e(SARING.cari)+'" placeholder="lalu tekan Enter"><p><button id="baru">+ Tambah soal</button></p><p class="kecil">Centang soal yang disetujui, lalu buat paket. Paket A–K sudah tersedia di tab Paket Soal.</p><label>Nama paket</label><input id="np" placeholder="Contoh: Drilling 1 Januari"><p><button id="bp">Buat paket (<span id="jp">0</span> soal)</button></p></aside><main><h2>Bank Soal per Target dan Rincian</h2><p class="kecil">Klik sebuah rincian untuk melihat soalnya.</p><div class="kartu" id="pohon"></div></main></div>';
+  var h='<div class="tata"><aside><label>Mata pelajaran</label><select id="bm2">'+opsi(MAPEL.map(function(m){return[m,m]}),F.mapel)+'</select><label>Paket asal</label><select id="bpk">'+opsi([['','Semua paket']].concat(Object.keys(ada).sort().map(function(p){return[p,'Paket '+p]})),SARING.paket)+'</select><label>Cari kata</label><input id="bc" value="'+e(SARING.cari)+'" placeholder="lalu tekan Enter"><p><button id="baru">+ Tambah soal</button></p><p class="kecil"><b>Susun Uji Kompetensi:</b> centang '+JML+' soal satu mata pelajaran, lalu tekan tombol di bawah. Nomor urutnya diberikan otomatis.</p><p>Terpilih: <b><span id="jp">0</span> dari '+JML+'</b> soal</p><p><button id="bp">Buat Uji Kompetensi</button></p></aside><main><h2>Bank Soal per Target dan Rincian</h2><p class="kecil">Klik sebuah rincian untuk melihat soalnya.</p><div class="kartu" id="pohon"></div></main></div>';
   $('isi').innerHTML=h;
   isiPohon();
   $('bm2').onchange=function(){F.mapel=this.value;PILIH={};hitungPilih();isiPohon()};
@@ -178,8 +178,15 @@ function gambarBank(){
   $('bc').onchange=function(){SARING.cari=this.value;isiPohon()};
   $('baru').onclick=function(){formSoal({mapel:F.mapel,tipe:'PG'})};
   $('bp').onclick=function(){
-    var b=this;b.disabled=true;
-    panggil('paketBuat',{nama:$('np').value,soalIds:Object.keys(PILIH)}).then(function(){PILIH={};pesan('Paket dibuat.');buka('paket')},function(){b.disabled=false});
+    var b=this,ids=Object.keys(PILIH),mapel=F.mapel;
+    if(ids.length!==JML)return pesan('Pilih tepat '+JML+' soal. Sekarang '+ids.length+' soal.');
+    b.disabled=true;
+    panggil('paketList').then(function(r){
+      var no=0,pemilik=ME.admin?'Tim Korwil':ME.nama;
+      r.forEach(function(p){var m=p.mapel===mapel&&p.asal===pemilik&&/^Uji Kompetensi (\d+)$/.exec(p.nama);if(m)no=Math.max(no,+m[1])});
+      var nama='Uji Kompetensi '+(no+1);
+      return panggil('paketBuat',{nama:nama,soalIds:ids}).then(function(){PILIH={};pesan(nama+' '+mapel+' dibuat.');buka('paket')});
+    }).catch(function(){b.disabled=false});
   };
 }
 function isiPohon(){
@@ -207,6 +214,7 @@ function isiPohon(){
 }
 function pasang(w){
   w.querySelectorAll('[data-pilih]').forEach(function(c){c.onchange=function(){
+    if(c.checked&&Object.keys(PILIH).length>=JML){c.checked=false;return pesan('Sudah '+JML+' soal. Hilangkan satu centang dulu bila ingin mengganti.')}
     if(c.checked)PILIH[c.dataset.pilih]=1;else delete PILIH[c.dataset.pilih];
     document.querySelectorAll('[data-pilih="'+c.dataset.pilih+'"]').forEach(function(x){x.checked=c.checked});hitungPilih()}});
   w.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){
@@ -252,11 +260,13 @@ function formSoal(q){
   };
 }
 
-/* ---------- paket ---------- */
+/* ---------- uji kompetensi ---------- */
+/* Paket A-K bawaan bank soal hanya terlihat oleh admin; sekolah meramu sendiri. */
+function ujiSaja(r){return ME.admin?r:r.filter(function(p){return !/^P-(BIN|MAT)-[A-K]$/.test(p.id)})}
 function vPaket(){
   panggil('paketList').then(function(r){
-    if(TAB!=='paket')return;
-    $('isi').innerHTML='<main><h2>Paket Soal</h2><div class="kartu gulir"><table><tr><th>Nama</th><th>Mapel</th><th class="p">Soal</th><th>Dibuat oleh</th><th class="p">Diunduh</th><th>Unduh Word</th></tr>'+r.map(function(p){return'<tr><td>'+e(p.nama)+'</td><td>'+e(p.mapel)+'</td><td class="p">'+p.jumlah+'</td><td>'+e(p.asal)+'</td><td class="p">'+p.unduh+'×</td><td><button class="k" data-u="'+e(p.id)+'">Naskah soal</button> <button class="k s" data-k="'+e(p.id)+'">Kunci</button></td></tr>'}).join('')+'</table>'+(r.length?'':'<p>Belum ada paket. Buat dari tab Bank Soal.</p>')+'</div></main>';
+    if(TAB!=='paket')return;r=ujiSaja(r);
+    $('isi').innerHTML='<main><h2>Uji Kompetensi</h2><div class="kartu gulir"><table><tr><th>Nama</th><th>Mapel</th><th class="p">Soal</th><th>Dibuat oleh</th><th class="p">Diunduh</th><th>Unduh Word</th></tr>'+r.map(function(p){return'<tr><td>'+e(p.nama)+'</td><td>'+e(p.mapel)+'</td><td class="p">'+p.jumlah+'</td><td>'+e(p.asal)+'</td><td class="p">'+p.unduh+'×</td><td><button class="k" data-u="'+e(p.id)+'">Naskah soal</button> <button class="k s" data-k="'+e(p.id)+'">Kunci</button></td></tr>'}).join('')+'</table>'+(r.length?'':'<p>Belum ada Uji Kompetensi. Susun dari tab Bank Soal.</p>')+'</div></main>';
     document.querySelectorAll('[data-u],[data-k]').forEach(function(b){b.onclick=function(){
       b.disabled=true;pesan('Menyiapkan berkas…');
       panggil('paketUnduh',{id:b.dataset.u||b.dataset.k,jenis:b.dataset.k?'kunci':'soal'}).then(function(f){unduh(f);vPaket()},function(){b.disabled=false});
@@ -267,15 +277,15 @@ function vPaket(){
 /* ---------- unggah tryout ---------- */
 function vTryout(){
   panggil('paketList').then(function(r){
-    if(TAB!=='tryout')return;
+    if(TAB!=='tryout')return;r=ujiSaja(r);
     var hari=new Date(),iso=hari.getFullYear()+'-'+('0'+(hari.getMonth()+1)).slice(-2)+'-'+('0'+hari.getDate()).slice(-2);
-    $('isi').innerHTML='<main><h2>Unggah Tryout</h2><div class="kartu"><div class="baris"><div><label>Paket soal</label><select id="tp">'+opsi([['','-- pilih --']].concat(r.map(function(p){return[p.id,p.nama+' ('+p.mapel+', '+p.jumlah+' soal)']})),TRY.paketId)+'</select></div><div><label>Tanggal tes</label><input id="tt" type="date" value="'+iso+'"></div><div><label>Kelas</label><input id="tk" value="VI"></div><div><label>Nama guru</label><input id="tg"></div></div><label>Catatan kegiatan (kendala, tindak lanjut)</label><textarea id="tc" rows="3"></textarea><label>Foto kegiatan (maksimal 4)</label><input id="tf" type="file" accept="image/*" multiple></div><div class="kartu"><h3>Jawaban siswa: centang = benar</h3><label>Tempel dari Excel (kolom: nama, lalu 1/0 tiap nomor)</label><textarea id="tempel" rows="3" placeholder="Siswa 01&#9;1&#9;0&#9;1"></textarea><p><button class="s" id="pakai">Masukkan tempelan</button> <button class="s" id="tambah">+ Tambah siswa</button></p><div class="gulir" id="grid"></div></div><button id="kirim">Simpan dan analisis</button></main>';
+    $('isi').innerHTML='<main><h2>Unggah Tryout</h2><div class="kartu"><div class="baris"><div><label>Uji Kompetensi</label><select id="tp">'+opsi([['','-- pilih --']].concat(r.map(function(p){return[p.id,p.nama+' ('+p.mapel+', '+p.jumlah+' soal)']})),TRY.paketId)+'</select></div><div><label>Tanggal tes</label><input id="tt" type="date" value="'+iso+'"></div><div><label>Kelas</label><input id="tk" value="VI"></div><div><label>Nama guru</label><input id="tg"></div></div><label>Catatan kegiatan (kendala, tindak lanjut)</label><textarea id="tc" rows="3"></textarea><label>Foto kegiatan (maksimal 4)</label><input id="tf" type="file" accept="image/*" multiple></div><div class="kartu"><h3>Jawaban siswa: centang = benar</h3><label>Tempel dari Excel (kolom: nama, lalu 1/0 tiap nomor)</label><textarea id="tempel" rows="3" placeholder="Siswa 01&#9;1&#9;0&#9;1"></textarea><p><button class="s" id="pakai">Masukkan tempelan</button> <button class="s" id="tambah">+ Tambah siswa</button></p><div class="gulir" id="grid"></div></div><button id="kirim">Simpan dan analisis</button></main>';
     function setPaket(n){if(TRY.n!==n)TRY.siswa=[];TRY.n=n;if(n&&!TRY.siswa.length)for(var i=0;i<5;i++)TRY.siswa.push({nama:'',skor:Array(n+1).join('0')});grid()}
     $('tp').onchange=function(){TRY.paketId=this.value;var p=r.filter(function(x){return x.id===TRY.paketId})[0];setPaket(p?p.jumlah:0)};
     $('tp').onchange();
-    $('tambah').onclick=function(){if(!TRY.n)return pesan('Pilih paket dahulu.');TRY.siswa.push({nama:'',skor:Array(TRY.n+1).join('0')});grid()};
+    $('tambah').onclick=function(){if(!TRY.n)return pesan('Pilih Uji Kompetensi dahulu.');TRY.siswa.push({nama:'',skor:Array(TRY.n+1).join('0')});grid()};
     $('pakai').onclick=function(){
-      if(!TRY.n)return pesan('Pilih paket dahulu.');
+      if(!TRY.n)return pesan('Pilih Uji Kompetensi dahulu.');
       var baris=$('tempel').value.split('\n').filter(function(x){return x.trim()}),baru=[];
       for(var i=0;i<baris.length;i++){
         var c=baris[i].split(baris[i].indexOf('\t')>=0?'\t':/[;,]/).map(function(x){return x.trim()}),s=c.slice(1,TRY.n+1);
@@ -287,7 +297,7 @@ function vTryout(){
     $('kirim').onclick=function(){
       var b=this,foto=Array.prototype.slice.call($('tf').files);
       var siswa=TRY.siswa.filter(function(s){return s.nama.trim()});
-      if(!TRY.paketId||!siswa.length)return pesan('Pilih paket dan isi nama siswa.');
+      if(!TRY.paketId||!siswa.length)return pesan('Pilih Uji Kompetensi dan isi nama siswa.');
       if(foto.length>4)return pesan('Maksimal 4 foto.');
       if(!foto.length&&!confirm('Belum ada foto kegiatan. Simpan tanpa foto?'))return;
       if(!confirm('Simpan '+siswa.length+' siswa? Pastikan centang sudah benar.'))return;
@@ -303,7 +313,7 @@ function vTryout(){
   });
 }
 function grid(){
-  if(!TRY.n){$('grid').innerHTML='<p class="kecil">Pilih paket soal dahulu.</p>';return}
+  if(!TRY.n){$('grid').innerHTML='<p class="kecil">Pilih Uji Kompetensi dahulu.</p>';return}
   var h='<table><tr><th>Nama / inisial siswa</th>';for(var i=1;i<=TRY.n;i++)h+='<th class="p">'+i+'</th>';
   h+='<th>Nilai</th><th></th></tr>';
   TRY.siswa.forEach(function(s,r){
@@ -342,7 +352,7 @@ function detail(id){
 function vJurnal(){filterSamping(function(){
   panggil('tryoutList',F).then(function(r){
     if(TAB!=='jurnal')return;
-    $('hasil').innerHTML='<h2>Jurnal Persiapan TKA</h2><div class="kartu gulir"><table><tr><th>Tanggal</th><th>Sekolah / Guru</th><th>Paket</th><th class="p">Siswa</th><th class="p">Rata-rata</th><th class="p">Foto</th><th></th></tr>'+r.map(function(x){return'<tr><td>'+e(x.tanggal)+'</td><td>'+e(x.sekolah)+'<br><span class="kecil">'+e(x.guru)+'</span></td><td>'+e(x.paket)+'</td><td class="p">'+x.peserta+'</td><td class="p">'+x.rata+'</td><td class="p">'+x.jumlahFoto+'</td><td><button class="k" data-d="'+e(x.id)+'">Analisis</button></td></tr>'}).join('')+'</table>'+(r.length?'':'<p>Belum ada kegiatan.</p>')+'</div><button id="uj">Unduh jurnal (Word)</button>';
+    $('hasil').innerHTML='<h2>Jurnal Persiapan TKA</h2><div class="kartu gulir"><table><tr><th>Tanggal</th><th>Sekolah / Guru</th><th>Uji Kompetensi</th><th class="p">Siswa</th><th class="p">Rata-rata</th><th class="p">Foto</th><th></th></tr>'+r.map(function(x){return'<tr><td>'+e(x.tanggal)+'</td><td>'+e(x.sekolah)+'<br><span class="kecil">'+e(x.guru)+'</span></td><td>'+e(x.paket)+'</td><td class="p">'+x.peserta+'</td><td class="p">'+x.rata+'</td><td class="p">'+x.jumlahFoto+'</td><td><button class="k" data-d="'+e(x.id)+'">Analisis</button></td></tr>'}).join('')+'</table>'+(r.length?'':'<p>Belum ada kegiatan.</p>')+'</div><button id="uj">Unduh jurnal (Word)</button>';
     document.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){detail(b.dataset.d)}});
     $('uj').onclick=function(){pesan('Menyiapkan berkas…');panggil('jurnalUnduh',F).then(unduh)};
   });
