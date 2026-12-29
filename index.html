@@ -105,6 +105,8 @@ code{background:var(--muda);padding:3px 8px;border-radius:7px;color:var(--tua);f
 .peran.admin{color:#5b34b0;background:#f2ecfd;border-color:#d7c8f6}
 .peran.pengawas{color:#14703f;background:#e6f7ed;border-color:#b9e6cc}
 .peran.murid{color:#8a5200;background:#fff3df;border-color:#f5d59b}
+.wajib{color:#c62828;font-weight:700;margin:0 0 7px}.wajib span{display:block;font-weight:600}
+#mn{text-transform:uppercase}
 .halaman-masuk{min-height:100vh;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(160deg,#eaf1ff,#f9fbff 55%)}
 #masuk{width:min(420px,92vw);margin:16px auto;padding:28px;text-align:center}
 #masuk h1{margin:14px 0 2px;color:var(--tua);font-size:21px;font-weight:800}
@@ -193,9 +195,9 @@ function muridMasuk(){
 }
 function dataDiri(u){
   var lama=simpanan('uk:'+u.pin)||{};
-  $('app').innerHTML='<div class="murid"><p>'+peran('murid')+'</p>'+kepala('uji',u.nama,u.mapel+' · '+u.soal.length+' soal')+saringan([u.sekolah,'Kelas '+u.kelas])+'<div class="kartu">'+h3('orang','Tulis identitasmu')+'<label for="mn">Nama</label><input id="mn" maxlength="60" autocomplete="off" value="'+e(lama.nama||'')+'"><label for="ma">Nomor absen</label><input id="ma" type="number" min="1" max="99" inputmode="numeric" value="'+e(lama.absen||'')+'"><p><button id="lanjut">Lihat soal</button></p></div></div>'+KAKI;
+  $('app').innerHTML='<div class="murid"><p>'+peran('murid')+'</p>'+kepala('uji',u.nama,u.mapel+' · '+u.soal.length+' soal')+'<p><span class="cap">'+e(u.sekolah)+'</span><span class="cap">Kelas '+e(u.kelas)+'</span></p>'+'<div class="kartu">'+h3('orang','Tulis identitasmu')+'<label for="mn">Nama lengkap</label><p class="wajib" id="pn-murid">Tulis NAMA LENGKAP dengan HURUF KAPITAL, jangan disingkat.<span>Contoh: AHMAD FAUZAN RAMADHAN</span></p><input id="mn" maxlength="60" autocomplete="off" autocapitalize="characters" aria-describedby="pn-murid" value="'+e(lama.nama||'')+'"><label for="ma">Nomor absen</label><input id="ma" type="number" min="1" max="99" inputmode="numeric" value="'+e(lama.absen||'')+'"><p><button id="lanjut">Lihat soal</button></p></div></div>'+KAKI;
   $('lanjut').onclick=function(){
-    var nama=$('mn').value.trim(),absen=+$('ma').value;
+    var nama=$('mn').value.trim().replace(/\s+/g,' ').toUpperCase(),absen=+$('ma').value;
     if(nama.length<2||!(absen>=1&&absen<=99&&absen%1===0))return pesan('Isi nama dan nomor absen dengan benar.');
     lembar(u,{nama:nama,absen:absen,jawab:lama.absen===absen&&lama.jawab||[]});
   };
@@ -477,8 +479,8 @@ function unduhTemplate(p){
     ws.getCell('A1').value='NILAI UJI KOMPETENSI';ws.getCell('A1').font={bold:true,size:14};
     [['Uji Kompetensi',p.nama+' · '+p.mapel],['ID (jangan diubah)',p.id],['Tanggal tes (tahun-bulan-hari)',hariIni()],['Kelas','VI'],['Nama guru','']].forEach(function(x,i){
       ws.getCell(i+2,1).value=x[0];var c=ws.getCell(i+2,2);c.value=x[1];if(i>=2){c.fill=isian;c.border=kotak;c.numFmt='@'}});
-    ws.getCell('A7').value='Isi sel kuning: nama atau inisial murid, lalu 1 (benar) atau 0 (salah) pada tiap nomor.';ws.getCell('A7').font={italic:true};
-    var judul=['No','Nama / inisial murid'];for(i=1;i<=n;i++)judul.push(i);judul.push('Benar');
+    ws.getCell('A7').value='Isi sel kuning: NAMA LENGKAP murid dengan HURUF KAPITAL (contoh: AHMAD FAUZAN RAMADHAN), lalu 1 (benar) atau 0 (salah) pada tiap nomor.';ws.getCell('A7').font={bold:true,color:{argb:'FFC62828'}};
+    var judul=['No','Nama lengkap murid'];for(i=1;i<=n;i++)judul.push(i);judul.push('Benar');
     ws.getRow(BARIS_AWAL-1).values=judul;
     ws.getRow(BARIS_AWAL-1).eachCell(function(c){c.font={bold:true};c.border=kotak;c.alignment={horizontal:'center'};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFDCE9FD'}}});
     var akhir=ws.getColumn(2+n).letter;
@@ -512,7 +514,7 @@ function bacaTemplate(p,ws){
     if(!nama&&/^-+$/.test(skor))continue;
     if(!nama)throw new Error('Baris Excel '+r+': nama murid kosong.');
     if(!/^[01]+$/.test(skor))throw new Error('Baris Excel '+r+' ('+nama+'): semua nomor harus diisi 1 atau 0.');
-    d.siswa.push({nama:nama,skor:skor});
+    d.siswa.push({nama:nama.toUpperCase(),skor:skor});
   }
   if(!d.siswa.length)throw new Error('Belum ada nama murid di template.');
   return d;
@@ -553,14 +555,14 @@ function susunPanduan(){
     P('**Murid gagal masuk:** periksa kode soal dan pastikan pengerjaan belum ditutup.'),
     P('**Server sedang ramai:** tunggu sebentar, lalu tekan tombolnya sekali lagi. Gilir waktu pengerjaan antarkelas.'),
     P('**Nomor absen sudah dipakai:** periksa nomor absen murid tersebut.'),
-    P('**Nama murid:** cukup nama panggilan atau inisial, dan tulis dengan cara yang sama di setiap tes.'),
+    P('**Nama murid:** biasakan nama lengkap dengan huruf kapital (contoh: AHMAD FAUZAN RAMADHAN), sama di setiap tes.'),
     P('**Salah unggah:** buka **Jurnal → Analisis**, tekan **Hapus kegiatan ini**, lalu unggah ulang.')]);
 
   /* Panduan murid: dua lembar kecil dalam satu halaman folio, tinggal digunting */
   function kartu(){
     var isiK=[P('**PANDUAN MURID**',{s:15,a:0,p:{alignment:C}}),P('Uji Kompetensi TKA SD',{s:12,a:120,p:{alignment:C}}),
       P('Alamat web: **'+alamat+'**',{s:12,a:80}),P('Kode soal dari guru: ____________________',{s:12,a:140})];
-    isiK=isiK.concat(langkahM(['Buka alamat web di HP atau komputer.','Ketik **kode soal** dari guru, lalu tekan **Mulai mengerjakan**.','Tulis **nama** dan **nomor absenmu**, lalu tekan **Lihat soal**.','Baca teks dan soal dengan teliti, lalu pilih jawabanmu.','Ada soal yang jawabannya **lebih dari satu**: centang semua yang benar.','Periksa lagi. Tekan **Kirim jawaban**, lalu **OK**. Jawaban yang sudah dikirim tidak bisa diubah.','Lihat nilaimu, lalu tekan **Selesai**.']));
+    isiK=isiK.concat(langkahM(['Buka alamat web di HP atau komputer.','Ketik **kode soal** dari guru, lalu tekan **Mulai mengerjakan**.','Tulis **NAMA LENGKAP** dengan **HURUF KAPITAL** (contoh: AHMAD FAUZAN RAMADHAN) dan **nomor absenmu**, lalu tekan **Lihat soal**.','Baca teks dan soal dengan teliti, lalu pilih jawabanmu.','Ada soal yang jawabannya **lebih dari satu**: centang semua yang benar.','Periksa lagi. Tekan **Kirim jawaban**, lalu **OK**. Jawaban yang sudah dikirim tidak bisa diubah.','Lihat nilaimu, lalu tekan **Selesai**.']));
     isiK.push(P('Kerjakan sendiri dengan jujur. Jika ada kendala, angkat tangan dan beri tahu guru.',{s:11,a:0,bef:80}));
     return new D.Table({columnWidths:[10800],width:{size:10800,type:D.WidthType.DXA},rows:[new D.TableRow({cantSplit:true,children:[new D.TableCell({width:{size:10800,type:D.WidthType.DXA},margins:{top:200,bottom:200,left:300,right:300},borders:{top:PUTUS,bottom:PUTUS,left:PUTUS,right:PUTUS},children:isiK})]})]})}
   function langkahM(list){var ref='n'+(nomor++);daftar.push(ref);return list.map(function(t){return P(t,{s:12,a:60,p:{numbering:{reference:ref,level:0}}})})}
