@@ -108,6 +108,16 @@ code{background:var(--muda);padding:3px 8px;border-radius:7px;color:var(--tua);f
 .wajib{color:#c62828;font-weight:700;margin:0 0 7px}.wajib span{display:block;font-weight:600}
 #mn{text-transform:uppercase}
 .saran{display:flex;flex-direction:column;gap:6px;margin-top:6px}.saran button{text-align:left;background:var(--muda);color:var(--tua);border-color:#bcd0fa;box-shadow:none}
+#bahas{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;background:#f5f8ff;font-size:19px}
+#bahas .atas,#bahas .bawah{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 20px;background:#fff;border-bottom:3px solid var(--garis)}
+#bahas .bawah{border:0;border-top:3px solid var(--garis);justify-content:center}
+#bahas .atas b{color:var(--tua)}#bahas .bawah button{font-size:16px;padding:12px 22px}
+#bahas .isi{flex:1;overflow:auto;padding:18px}
+#bahas .dua{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:18px;max-width:1300px;margin:0 auto;align-items:start}
+#bahas .dua>div{margin:0}#bahas table{font-size:inherit}
+#bahas .opsi{cursor:default;font-size:inherit}#bahas .opsi.benar,#bahas td.benar{border-color:var(--hijau);background:#e3f6eb;color:#10603a;font-weight:700}
+#bahas .jawab{border-color:#b9e6cc;background:#f3fcf7;margin-top:14px}
+@media(max-width:760px){#bahas{font-size:16px}#bahas .dua{grid-template-columns:1fr}}
 .halaman-masuk{min-height:100vh;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(160deg,#eaf1ff,#f9fbff 55%)}
 #masuk{width:min(420px,92vw);margin:16px auto;padding:28px;text-align:center}
 #masuk h1{margin:14px 0 2px;color:var(--tua);font-size:21px;font-weight:800}
@@ -266,7 +276,7 @@ function kerangka(){
   $('app').innerHTML='<header><div class="merek"><span class="tanda">'+ik('buku')+'</span><div><b>Jurnal Persiapan TKA SD</b><span class="sub">'+peran(ME.admin?'admin':ME.pengawas?'pengawas':'guru')+e(ME.admin?'Korwil Kecamatan Kota':ME.pengawas?'Semua sekolah · hanya melihat':ME.nama)+'</span></div></div><nav>'+tabs.map(function(t){return'<button data-t="'+t[0]+'">'+ik(gambar[t[0]])+t[1]+'</button>'}).join('')+'<button id="panduan">'+ik('jurnal')+'Panduan</button><button id="keluar">'+ik('keluar')+'Keluar</button></nav></header><div id="isi"></div>'+KAKI;
   document.querySelectorAll('nav [data-t]').forEach(function(b){b.onclick=function(){buka(b.dataset.t)}});
   $('panduan').onclick=unduhPanduan;
-  $('keluar').onclick=function(){KODE='';ME=null;PILIH={};F.sekolahId='';$('app').className='';layarMasuk()};
+  $('keluar').onclick=function(){KODE='';ME=null;PILIH={};F.sekolahId='';if($('bahas'))$('bahas').remove();document.body.style.overflow='';$('app').className='';layarMasuk()};
 }
 function buka(t){
   TAB=t;
@@ -435,16 +445,22 @@ function vPaket(){
     var guru=!ME.admin&&!ME.pengawas;
     $('isi').innerHTML='<main>'+kepala('uji','Uji Kompetensi',guru?'Kerjakan lewat web (hemat kertas) atau cetak lalu unggah nilainya':'Naskah soal dan kunci jawaban dalam berkas Word')+
     (guru?'<div class="kartu"><p style="margin:0"><b>Tanpa kertas:</b> tekan <b>Kode soal</b>, bagikan kodenya, nilai masuk sendiri ke Jurnal.<br><b>Dengan kertas:</b> cetak <b>Naskah soal</b>, unduh <b>Template</b>, isi 1 (benar) atau 0 (salah), lalu <b>Unggah nilai</b>.</p></div>':'')+
-    '<div class="kartu gulir">'+h3('jurnal','Daftar Uji Kompetensi')+'<table><tr><th>Nama</th><th>Mapel</th><th class="p">Soal</th>'+(guru?'<th>Murid (web)</th>':'<th>Dibuat oleh</th>')+'<th>Berkas Word</th>'+(guru?'<th>Nilai tes kertas (Excel)</th>':'')+'</tr>'+r.map(function(p,i){
+    '<div class="kartu gulir">'+h3('jurnal','Daftar Uji Kompetensi')+'<table><tr><th>Nama</th><th>Mapel</th><th class="p">Soal</th>'+(guru?'<th>Murid (web)</th>':'<th>Dibuat oleh</th>')+'<th>Di layar</th><th>Berkas Word</th>'+(guru?'<th>Nilai tes kertas (Excel)</th>':'')+'</tr>'+r.map(function(p,i){
       var buka=(p.sesi||[]).filter(function(x){return x.buka});
       return'<tr><td>'+e(p.nama)+'</td><td>'+e(p.mapel)+'</td><td class="p">'+p.jumlah+'</td>'+
         (guru?'<td><button class="k" data-s="'+i+'">Kode soal</button>'+buka.map(function(x){return'<div class="kecil"><b>'+e(x.pin)+'</b> · '+e(x.kelas)+' · '+x.jumlah+' murid</div>'}).join('')+'</td>':'<td>'+e(p.asal)+'</td>')+
-        '<td><button class="k s" data-u="'+e(p.id)+'">Naskah soal</button> <button class="k s" data-k="'+e(p.id)+'">Kunci</button></td>'+
+        '<td><button class="k" data-b="'+i+'">Pembahasan</button></td><td><button class="k s" data-u="'+e(p.id)+'">Naskah soal</button> <button class="k s" data-k="'+e(p.id)+'">Kunci</button></td>'+
         (guru?'<td><button class="k s" data-t="'+i+'">Template</button> <button class="k s" data-g="'+i+'">Unggah nilai</button></td>':'')+'</tr>'}).join('')+'</table>'+(r.length?'':'<p>Belum ada. Susun dari menu Bank Soal.</p>')+'</div><input type="file" id="fx" accept=".xlsx" hidden></main>';
     var W=$('isi').querySelector('main');
     W.querySelectorAll('[data-u],[data-k]').forEach(function(b){b.onclick=function(){
       b.disabled=true;pesan('Menyiapkan berkas…');
       unduhNaskah(b.dataset.u||b.dataset.k,!!b.dataset.k).then(vPaket,function(){b.disabled=false});
+    }});
+    W.querySelectorAll('[data-b]').forEach(function(b){b.onclick=function(){
+      var p=r[b.dataset.b];
+      if((p.sesi||[]).some(function(x){return x.buka})&&!confirm('Kode soal ini masih terbuka. Kunci jawaban akan tampil di layar. Lanjutkan?'))return;
+      b.disabled=true;pesan('Menyiapkan pembahasan…');
+      ambilIsi(p.id).then(function(isi){b.disabled=false;bukaBahas(isi)},function(){b.disabled=false});
     }});
     W.querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){dialogSesi(r[b.dataset.s])}});
     W.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){unduhTemplate(r[b.dataset.t])}});
@@ -536,6 +552,49 @@ function unggahNilai(p,file){
   }).catch(function(x){pesan(x&&x.message||'Berkas Excel tidak bisa dibaca.')});
 }
 
+/* ---------- pembahasan di layar: satu soal per layar ---------- */
+function bukaBahas(isi,persenButir){
+  var i=0,buka=false,el=document.createElement('div'),B=isi.berkas;
+  el.id='bahas';el.setAttribute('role','dialog');el.setAttribute('aria-label','Pembahasan soal');document.body.appendChild(el);document.body.style.overflow='hidden';
+  function tutup(){el.remove();document.body.style.overflow='';document.removeEventListener('keydown',tombolKunci)}
+  function pindah(n){if(n<0||n>=isi.soal.length)return;i=n;buka=false;gambar()}
+  function tombolKunci(ev){if(ev.key==='ArrowRight')pindah(i+1);else if(ev.key==='ArrowLeft')pindah(i-1);else if(ev.key==='Escape')tutup()}
+  function gambar(){
+    var q=isi.soal[i],opsiB=['a','b','c','d'].filter(function(k){return q[k]}),h='';
+    if(q.tipe==='KAT'){
+      var kat=q.kategori.split(' / '),kunci=q.kunci.split(';').map(function(x){return x.trim()});
+      h='<div class="gulir"><table><tr><th>Pernyataan</th><th class="p">'+e(kat[0])+'</th><th class="p">'+e(kat[1])+'</th></tr>'+opsiB.map(function(k,n){return'<tr><td class="soal">'+kaya(q[k],B)+'</td>'+kat.map(function(c){var ya=buka&&kunci[n]===c;return'<td class="p'+(ya?' benar':'')+'">'+(ya?'✔':'○')+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>';
+    }else{
+      var ganda=q.tipe==='MCMA',benar=q.kunci.split(',').map(function(x){return x.trim().toUpperCase()});
+      if(ganda)h='<p class="kecil">Jawaban benar lebih dari satu.</p>';
+      h+=opsiB.map(function(k,n){var v=ganda?String(n+1):k.toUpperCase(),ya=buka&&benar.indexOf(v)>=0;return'<div class="opsi'+(ya?' benar':'')+'"><span>'+(ya?'✔':(ganda?'☐':v+'.'))+'</span><span class="soal">'+(ya&&!ganda?v+'. ':'')+kaya(q[k],B)+'</span></div>'}).join('');
+    }
+    var pr=persenButir&&persenButir[i]!==undefined?'<span class="cap">'+persenButir[i]+'% murid menjawab benar</span>':'';
+    var soal='<div class="kartu"><h3>Soal '+(i+1)+' '+pr+'</h3>'+(q.unggahan?'<img style="max-width:100%" alt="Gambar soal" src="'+q.unggahan+'">':'')+'<div class="soal">'+kaya(q.pertanyaan,B)+'</div>'+h+
+      (buka?'<div class="kartu jawab"><h3>Pembahasan</h3><div class="soal">'+(q.pembahasan?kaya(q.pembahasan,B):'Belum ada pembahasan tertulis untuk soal ini. Jelaskan secara lisan.')+'</div></div>':'')+'</div>';
+    el.innerHTML='<div class="atas"><b>'+e(isi.nama)+' · '+e(isi.mapel)+'</b><span>Soal '+(i+1)+' dari '+isi.soal.length+'</span><button class="s" id="bt">Tutup</button></div>'+
+      '<div class="isi"><div class="'+(q.stimulus?'dua':'murid')+'">'+(q.stimulus?'<div class="kartu bacaan soal">'+kaya(q.stimulus,B)+'</div>':'')+soal+'</div></div>'+
+      '<div class="bawah"><button class="s" id="bp0"'+(i?'':' disabled')+'>‹ Sebelumnya</button><button id="bj">'+(buka?'Sembunyikan jawaban':'Tampilkan jawaban dan pembahasan')+'</button><button class="s" id="bn"'+(i<isi.soal.length-1?'':' disabled')+'>Berikutnya ›</button></div>';
+    $('bt').onclick=tutup;$('bp0').onclick=function(){pindah(i-1)};$('bn').onclick=function(){pindah(i+1)};
+    $('bj').onclick=function(){buka=!buka;gambar()};$('bj').focus();
+  }
+  document.addEventListener('keydown',tombolKunci);gambar();
+}
+function ambilIsi(id){return panggil('paketIsi',{id:id,jenis:'kunci'})}
+/* dari halaman Analisis: cari Uji Kompetensi yang susunan soalnya sama, lalu sertakan persentase benar */
+function bahasHasil(r){
+  var x=r.info,calon=[];
+  panggil('paketList').then(function(l){
+    calon=l.filter(function(p){return p.nama===x.paket&&p.mapel===x.mapel&&p.jumlah===r.butir.length}).sort(function(a,b){return(b.asal===x.sekolah)-(a.asal===x.sekolah)});
+    (function coba(n){
+      if(n>=calon.length)return pesan('Uji Kompetensi untuk hasil ini tidak ditemukan.');
+      ambilIsi(calon[n].id).then(function(isi){
+        if(isi.soal.every(function(q,i){return q.id===r.butir[i].soalId}))bukaBahas(isi,r.butir.map(function(b){return b.persen}));else coba(n+1);
+      });
+    })(0);
+  });
+}
+
 /* ---------- panduan guru dan murid (Word, folio) ---------- */
 function susunPanduan(){
   var D=window.docx,T=D.TextRun,C=D.AlignmentType.CENTER,isi=[];
@@ -558,6 +617,7 @@ function susunPanduan(){
   tambah([judul('C. Cara 1: Tanpa kertas (murid mengerjakan di web)')]);tambah(langkah(['Buka menu **Uji Kompetensi**, lalu tekan **Kode soal** pada uji yang dipilih.','Isi kelas atau rombel dan nama guru, lalu tekan **Buat kode soal**.','Tulis kode di papan tulis, atau tekan **Salin tautan** dan kirimkan kepada murid.','Murid mengerjakan sesuai Panduan Murid. Nilai masuk otomatis ke **Jurnal**.','Setelah semua mengirim, buka **Kode soal** lalu tekan **Tutup pengerjaan**.']));
   tambah([judul('D. Cara 2: Dengan kertas')]);tambah(langkah(['Di menu **Uji Kompetensi**, unduh **Naskah soal** lalu cetak. Unduh **Kunci** untuk mengoreksi.','Tekan **Template** untuk mengunduh lembar nilai Excel.','Isi sel kuning: tanggal tes, kelas, nama guru, nama murid, lalu **1** (benar) atau **0** (salah) pada setiap nomor.','Simpan berkas, kembali ke web, tekan **Unggah nilai**, lalu pilih berkas tersebut.']));
   tambah([judul('E. Melihat hasil dan menindaklanjuti')]);tambah(langkah(['Menu **Jurnal**, tekan **Analisis** untuk melihat nilai, nomor yang perlu dibahas ulang, dan capaian per elemen.','Di bagian bawah halaman Analisis, tambahkan foto kegiatan (paling banyak 4).','Menu **Rekap Daya Serap** menampilkan capaian sekolah dibandingkan korwil dan nasional.','Unduh jurnal atau rekap dalam bentuk Word bila diperlukan untuk laporan.']));
+  tambah([P('**Membahas soal di kelas:** tekan **Pembahasan** di menu Uji Kompetensi, atau **Pembahasan per soal (layar)** di halaman Analisis. Satu soal tampil per layar; kunci dan pembahasan dibuka dengan tombol.',{bef:80})]);
   tambah([judul('F. Jika ada kendala'),
     P('**Murid gagal masuk:** periksa kode soal dan pastikan pengerjaan belum ditutup.'),
     P('**Server sedang ramai:** tunggu sebentar, lalu tekan tombolnya sekali lagi. Gilir waktu pengerjaan antarkelas.'),
@@ -704,6 +764,8 @@ function detail(id){
     h+='<div class="kartu foto"><h3>Dokumentasi kegiatan</h3>'+(r.foto.length?r.foto.map(function(u){return'<img src="'+u+'" alt="Foto kegiatan">'}).join(''):'Belum ada foto.')+(r.foto.length<4?'<label>Tambah foto</label><input id="af" type="file" accept="image/*">':'')+(x.catatan?'<p><b>Catatan:</b> '+e(x.catatan)+'</p>':'')+'</div><button class="h" id="hapusT">Hapus kegiatan ini</button></main>';
     $('isi').innerHTML=h;
     $('kembali').onclick=function(){buka('jurnal')};
+    $('kembali').insertAdjacentHTML('afterend',' <button id="bhs">Pembahasan per soal (layar)</button>');
+    $('bhs').onclick=function(){bahasHasil(r)};
     if(ME.pengawas){$('hapusT').remove();if($('af')){$('af').previousElementSibling.remove();$('af').remove()}}
     if($('af'))$('af').onchange=function(){var f=this.files[0];if(f)kecilkan(f).then(function(g){return panggil('fotoUnggah',{id:id,data:g})}).then(function(){detail(id)})};
     if($('hapusT'))$('hapusT').onclick=function(){if(confirm('Hapus kegiatan beserta semua nilainya? Tidak bisa dibatalkan dari aplikasi.'))panggil('tryoutHapus',{id:id}).then(function(){buka('jurnal')})};
