@@ -467,11 +467,11 @@ function vPaket(){
     var guru=!ME.admin&&!ME.pengawas;
     $('isi').innerHTML='<main>'+kepala('uji','Uji Kompetensi',guru?'Kerjakan lewat web (hemat kertas) atau cetak lalu unggah nilainya':'Naskah soal dan kunci jawaban dalam berkas Word')+
     (guru?'<div class="kartu"><p style="margin:0"><b>Tanpa kertas:</b> tekan <b>Kode soal</b>, bagikan kodenya, nilai masuk sendiri ke Jurnal.<br><b>Dengan kertas:</b> cetak <b>Naskah soal</b>, unduh <b>Template</b>, isi 1 (benar) atau 0 (salah), lalu <b>Unggah nilai</b>.</p></div>':'')+
-    '<div class="kartu gulir">'+h3('jurnal','Daftar Uji Kompetensi')+'<table><tr><th>Nama</th><th>Mapel</th><th class="p">Soal</th>'+(guru?'<th>Murid (web)</th>':'<th>Dibuat oleh</th>')+'<th>Di layar</th><th>Berkas Word</th>'+(guru?'<th>Nilai tes kertas (Excel)</th>':'')+(ME.admin?'<th class="p">Di Jurnal</th><th>Hapus</th>':'')+'</tr>'+r.map(function(p,i){
+    '<div class="kartu gulir">'+h3('jurnal','Daftar Uji Kompetensi')+'<p class="kecil">Tombol <b>Mulai Bahas</b> menampilkan soal satu per satu untuk dibahas guru bersama murid, misalnya lewat proyektor.</p><table><tr><th>Nama</th><th>Mapel</th><th class="p">Soal</th>'+(guru?'<th>Murid (web)</th>':'<th>Dibuat oleh</th>')+'<th>Bahas di Kelas</th><th>Berkas Word</th>'+(guru?'<th>Nilai tes kertas (Excel)</th>':'')+(ME.admin?'<th class="p">Di Jurnal</th><th>Hapus</th>':'')+'</tr>'+r.map(function(p,i){
       var buka=(p.sesi||[]).filter(function(x){return x.buka});
       return'<tr><td>'+e(p.nama)+'</td><td>'+e(p.mapel)+'</td><td class="p">'+p.jumlah+'</td>'+
         (guru?'<td><button class="k" data-s="'+i+'">Kode soal</button>'+buka.map(function(x){return'<div class="kecil"><b>'+e(x.pin)+'</b> · '+e(x.kelas)+' · '+x.jumlah+' murid</div>'}).join('')+'</td>':'<td>'+e(p.asal)+'</td>')+
-        '<td><button class="k" data-b="'+i+'">Pembahasan</button></td><td><button class="k s" data-u="'+e(p.id)+'">Naskah soal</button> <button class="k s" data-k="'+e(p.id)+'">Kunci</button></td>'+
+        '<td><button class="k" data-b="'+i+'">Mulai Bahas</button></td><td><button class="k s" data-u="'+e(p.id)+'">Naskah soal</button> <button class="k s" data-k="'+e(p.id)+'">Kunci</button></td>'+
         (guru?'<td><button class="k s" data-t="'+i+'">Template</button> <button class="k s" data-g="'+i+'">Unggah nilai</button></td>':'')+(ME.admin?'<td class="p">'+(p.kegiatan||0)+'</td><td>'+(/^P-(BIN|MAT)-[A-K]$/.test(p.id)?'<span class="kecil">bawaan</span>':'<button class="h" data-x="'+i+'">Hapus</button>')+'</td>':'')+'</tr>'}).join('')+'</table>'+(r.length?'':'<p>Belum ada. Susun dari menu Bank Soal.</p>')+'</div><input type="file" id="fx" accept=".xlsx" hidden></main>';
     var W=$('isi').querySelector('main');
     W.querySelectorAll('[data-u],[data-k]').forEach(function(b){b.onclick=function(){
@@ -649,7 +649,7 @@ function susunPanduan(){
   tambah([judul('C. Cara 1: Tanpa kertas (murid mengerjakan di web)')]);tambah(langkah(['Buka menu **Uji Kompetensi**, lalu tekan **Kode soal** pada uji yang dipilih.','Isi kelas atau rombel dan nama guru, lalu tekan **Buat kode soal**.','Tulis kode di papan tulis, atau tekan **Salin tautan** dan kirimkan kepada murid.','Murid mengerjakan sesuai Panduan Murid. Nilai masuk otomatis ke **Jurnal**.','Setelah semua mengirim, buka **Kode soal** lalu tekan **Tutup pengerjaan**.']));
   tambah([judul('D. Cara 2: Dengan kertas')]);tambah(langkah(['Di menu **Uji Kompetensi**, unduh **Naskah soal** lalu cetak. Unduh **Kunci** untuk mengoreksi.','Tekan **Template** untuk mengunduh lembar nilai Excel.','Isi sel kuning: tanggal tes, kelas, nama guru, nama murid, lalu **1** (benar) atau **0** (salah) pada setiap nomor.','Simpan berkas, kembali ke web, tekan **Unggah nilai**, lalu pilih berkas tersebut.']));
   tambah([judul('E. Melihat hasil dan menindaklanjuti')]);tambah(langkah(['Menu **Jurnal**, tekan **Analisis** untuk melihat nilai, nomor yang perlu dibahas ulang, dan capaian per elemen.','Di bagian bawah halaman Analisis, tambahkan foto kegiatan (paling banyak 4).','Menu **Rekap Daya Serap** menampilkan capaian sekolah dibandingkan korwil dan nasional.','Unduh jurnal atau rekap dalam bentuk Word bila diperlukan untuk laporan.']));
-  tambah([P('**Membahas soal di kelas:** tekan **Pembahasan** di menu Uji Kompetensi, atau **Pembahasan per soal (layar)** di halaman Analisis. Satu soal tampil per layar; kunci dan pembahasan dibuka dengan tombol.',{bef:80})]);
+  tambah([P('**Membahas soal di kelas:** tekan **Mulai Bahas** di menu Uji Kompetensi, atau **Bahas Soal di Kelas** di halaman Analisis. Satu soal tampil per layar; kunci dan pembahasan dibuka dengan tombol.',{bef:80})]);
   tambah([judul('F. Jika ada kendala'),
     P('**Murid gagal masuk:** periksa kode soal dan pastikan pengerjaan belum ditutup.'),
     P('**Server sedang ramai:** tunggu sebentar, lalu tekan tombolnya sekali lagi. Gilir waktu pengerjaan antarkelas.'),
@@ -796,7 +796,7 @@ function detail(id){
     h+='<div class="kartu foto"><h3>Dokumentasi kegiatan</h3>'+(r.foto.length?r.foto.map(function(u){return'<img src="'+u+'" alt="Foto kegiatan">'}).join(''):'Belum ada foto.')+(r.foto.length<4?'<label>Tambah foto</label><input id="af" type="file" accept="image/*">':'')+(x.catatan?'<p><b>Catatan:</b> '+e(x.catatan)+'</p>':'')+'</div><button class="h" id="hapusT">Hapus kegiatan ini</button></main>';
     $('isi').innerHTML=h;
     $('kembali').onclick=function(){buka('jurnal')};
-    $('kembali').insertAdjacentHTML('afterend',' <button id="bhs">Pembahasan per soal (layar)</button>');
+    $('kembali').insertAdjacentHTML('afterend',' <button id="bhs">Bahas Soal di Kelas</button>');
     $('bhs').onclick=function(){bahasHasil(r)};
     if(ME.pengawas){$('hapusT').remove();if($('af')){$('af').previousElementSibling.remove();$('af').remove()}}
     if($('af'))$('af').onchange=function(){var f=this.files[0];if(f)kecilkan(f).then(function(g){return panggil('fotoUnggah',{id:id,data:g})}).then(function(){detail(id)})};
