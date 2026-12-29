@@ -211,11 +211,11 @@ function tunggu(ms){return new Promise(function(ok){setTimeout(ok,ms)})}
 function kirimMurid(aksi,data,coba){
   coba=coba||1;
   return fetch(API_URL,{method:'POST',body:JSON.stringify({aksi:aksi,data:data})}).then(function(r){return r.json()})
-    .then(function(j){if(!j.ok){var x=new Error(j.err.replace(/^Error: /,''));x.tetap=!/lock|timeout|too many|simultaneous|exceeded|Service/i.test(j.err);throw x}return j.v})
+    .then(function(j){if(!j.ok){var x=new Error(j.err.replace(/^Error: /,''));x.tetap=/tidak ditemukan|sudah ditutup|^Error: Tulis |^Tulis |sudah dipakai/.test(j.err);throw x}return j.v})
     .catch(function(x){
-      if(x.tetap||coba>=5){if(!x.tetap)x=new Error('Belum tersambung. Periksa internet, lalu tekan tombolnya sekali lagi.');throw x}
+      if(x.tetap||coba>=12){if(!x.tetap)x=new Error('Belum tersambung. Periksa internet, lalu tekan tombolnya sekali lagi.');throw x}
       pesan('Server sedang ramai, mencoba lagi…');
-      return tunggu(coba*1500+Math.random()*3000).then(function(){return kirimMurid(aksi,data,coba+1)});
+      return tunggu(Math.min(coba*1500,8000)+Math.random()*5000).then(function(){return kirimMurid(aksi,data,coba+1)});
     });
 }
 function simpanan(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k));if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(x){return null}}
