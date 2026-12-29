@@ -277,9 +277,9 @@ function lembar(u,saya){
     jawab.forEach(function(j,i){if(!j||u.soal[i].tipe==='KAT'&&j.split(';').some(function(x){return!x.trim()}))kosong.push(i+1)});
     if(!confirm(kosong.length?'Nomor '+kosong.join(', ')+' belum lengkap. Tetap kirim?':'Kirim jawaban? Setelah dikirim tidak bisa diubah.'))return;
     var b=this;b.disabled=true;pesan('Mengirim jawaban…');
-    kirimMurid('muridKirim',{pin:u.pin,nama:saya.nama,absen:saya.absen,jawab:jawab}).then(function(r){
+    kirimMurid('muridKirim',{pin:u.pin,nama:saya.nama,absen:saya.absen,jawab:jawab}).then(function(){
       simpanan('uk:'+u.pin,null);
-      $('app').innerHTML='<div class="halaman-masuk"><div id="masuk" class="kartu"><span class="tanda">'+ik('pita')+'</span><h1>Jawabanmu sudah tersimpan</h1><p class="sub">'+peran('murid')+e(saya.nama)+'</p><div class="kode-besar">'+r.nilai+'</div><p>Benar '+r.benar+' dari '+r.jumlah+' soal</p><p><button id="selesai">Selesai</button></p></div>'+KAKI+'</div>';
+      $('app').innerHTML='<div class="halaman-masuk"><div id="masuk" class="kartu"><span class="tanda">'+ik('pita')+'</span><h1>Jawabanmu sudah diterima</h1><p class="sub">'+peran('murid')+e(saya.nama)+'</p><p>Terima kasih. Nilaimu akan disampaikan oleh gurumu.</p><p><button id="selesai">Selesai</button></p></div>'+KAKI+'</div>';
       $('selesai').onclick=function(){history.replaceState(null,'',location.pathname);layarMasuk()};
     },function(x){b.disabled=false;pesan(x.message)});
   };
@@ -661,7 +661,7 @@ function susunPanduan(){
   function kartu(){
     var isiK=[P('**PANDUAN MURID**',{s:15,a:0,p:{alignment:C}}),P('Uji Kompetensi TKA SD',{s:12,a:120,p:{alignment:C}}),
       P('Alamat web: **'+alamat+'**',{s:12,a:80}),P('Kode soal dari guru: ____________________',{s:12,a:140})];
-    isiK=isiK.concat(langkahM(['Buka alamat web di HP atau komputer.','Ketik **kode soal** dari guru, lalu tekan **Mulai mengerjakan**.','Tulis **NAMA LENGKAP** dengan **HURUF KAPITAL** (contoh: AHMAD FAUZAN RAMADHAN) dan **nomor absenmu**, atau klik namamu bila muncul. Tekan **Lihat soal**.','Baca teks dan soal dengan teliti, lalu pilih jawabanmu.','Ada soal yang jawabannya **lebih dari satu**: centang semua yang benar.','Periksa lagi. Tekan **Kirim jawaban**, lalu **OK**. Jawaban yang sudah dikirim tidak bisa diubah.','Lihat nilaimu, lalu tekan **Selesai**.']));
+    isiK=isiK.concat(langkahM(['Buka alamat web di HP atau komputer.','Ketik **kode soal** dari guru, lalu tekan **Mulai mengerjakan**.','Tulis **NAMA LENGKAP** dengan **HURUF KAPITAL** (contoh: AHMAD FAUZAN RAMADHAN) dan **nomor absenmu**, atau klik namamu bila muncul. Tekan **Lihat soal**.','Baca teks dan soal dengan teliti, lalu pilih jawabanmu.','Ada soal yang jawabannya **lebih dari satu**: centang semua yang benar.','Periksa lagi. Tekan **Kirim jawaban**, lalu **OK**. Jawaban yang sudah dikirim tidak bisa diubah.','Tunggu sampai muncul **Jawabanmu sudah diterima**, lalu tekan **Selesai**.']));
     isiK.push(P('Kerjakan sendiri dengan jujur. Jika ada kendala, angkat tangan dan beri tahu guru.',{s:11,a:0,bef:80}));
     return new D.Table({columnWidths:[10800],width:{size:10800,type:D.WidthType.DXA},rows:[new D.TableRow({cantSplit:true,children:[new D.TableCell({width:{size:10800,type:D.WidthType.DXA},margins:{top:200,bottom:200,left:300,right:300},borders:{top:PUTUS,bottom:PUTUS,left:PUTUS,right:PUTUS},children:isiK})]})]})}
   function langkahM(list){var ref='n'+(nomor++);daftar.push(ref);return list.map(function(t){return P(t,{s:12,a:60,p:{numbering:{reference:ref,level:0}}})})}
