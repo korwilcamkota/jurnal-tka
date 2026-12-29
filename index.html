@@ -467,12 +467,12 @@ function vPaket(){
     var guru=!ME.admin&&!ME.pengawas;
     $('isi').innerHTML='<main>'+kepala('uji','Uji Kompetensi',guru?'Kerjakan lewat web (hemat kertas) atau cetak lalu unggah nilainya':'Naskah soal dan kunci jawaban dalam berkas Word')+
     (guru?'<div class="kartu"><p style="margin:0"><b>Tanpa kertas:</b> tekan <b>Kode soal</b>, bagikan kodenya, nilai masuk sendiri ke Jurnal.<br><b>Dengan kertas:</b> cetak <b>Naskah soal</b>, unduh <b>Template</b>, isi 1 (benar) atau 0 (salah), lalu <b>Unggah nilai</b>.</p></div>':'')+
-    '<div class="kartu gulir">'+h3('jurnal','Daftar Uji Kompetensi')+'<p class="kecil">Tombol <b>Mulai Bahas</b> menampilkan soal satu per satu untuk dibahas guru bersama murid, misalnya lewat proyektor.</p><table><tr><th>Nama</th><th>Mapel</th><th class="p">Soal</th>'+(guru?'<th>Murid (web)</th>':'<th>Dibuat oleh</th>')+'<th>Bahas di Kelas</th><th>Berkas Word</th>'+(guru?'<th>Nilai tes kertas (Excel)</th>':'')+(ME.admin?'<th class="p">Di Jurnal</th><th>Hapus</th>':'')+'</tr>'+r.map(function(p,i){
+    '<div class="kartu gulir">'+h3('jurnal','Daftar Uji Kompetensi')+'<p class="kecil">Tombol <b>Mulai Bahas</b> menampilkan soal satu per satu untuk dibahas guru bersama murid, misalnya lewat proyektor.</p><table><tr><th>Nama</th><th>Mapel</th><th class="p">Soal</th>'+(guru?'<th>Murid (web)</th>':'<th>Dibuat oleh</th>')+'<th>Bahas di Kelas</th><th>Berkas Word</th>'+(guru?'<th>Nilai tes kertas (Excel)</th>':'')+(ME.admin||guru?'<th class="p">Di Jurnal</th><th>Hapus</th>':'')+'</tr>'+r.map(function(p,i){
       var buka=(p.sesi||[]).filter(function(x){return x.buka});
       return'<tr><td>'+e(p.nama)+'</td><td>'+e(p.mapel)+'</td><td class="p">'+p.jumlah+'</td>'+
         (guru?'<td><button class="k" data-s="'+i+'">Kode soal</button>'+buka.map(function(x){return'<div class="kecil"><b>'+e(x.pin)+'</b> · '+e(x.kelas)+' · '+x.jumlah+' murid</div>'}).join('')+'</td>':'<td>'+e(p.asal)+'</td>')+
         '<td><button class="k" data-b="'+i+'">Mulai Bahas</button></td><td><button class="k s" data-u="'+e(p.id)+'">Naskah soal</button> <button class="k s" data-k="'+e(p.id)+'">Kunci</button></td>'+
-        (guru?'<td><button class="k s" data-t="'+i+'">Template</button> <button class="k s" data-g="'+i+'">Unggah nilai</button></td>':'')+(ME.admin?'<td class="p">'+(p.kegiatan||0)+'</td><td>'+(/^P-(BIN|MAT)-[A-K]$/.test(p.id)?'<span class="kecil">bawaan</span>':'<button class="h" data-x="'+i+'">Hapus</button>')+'</td>':'')+'</tr>'}).join('')+'</table>'+(r.length?'':'<p>Belum ada. Susun dari menu Bank Soal.</p>')+'</div><input type="file" id="fx" accept=".xlsx" hidden></main>';
+        (guru?'<td><button class="k s" data-t="'+i+'">Template</button> <button class="k s" data-g="'+i+'">Unggah nilai</button></td>':'')+(ME.admin||guru?'<td class="p">'+(p.kegiatan||0)+'</td><td>'+(/^P-(BIN|MAT)-[A-K]$/.test(p.id)?'<span class="kecil">bawaan</span>':'<button class="h" data-x="'+i+'">Hapus</button>')+'</td>':'')+'</tr>'}).join('')+'</table>'+(r.length?'':'<p>Belum ada. Susun dari menu Bank Soal.</p>')+'</div><input type="file" id="fx" accept=".xlsx" hidden></main>';
     var W=$('isi').querySelector('main');
     W.querySelectorAll('[data-u],[data-k]').forEach(function(b){b.onclick=function(){
       b.disabled=true;pesan('Menyiapkan berkas…');
@@ -655,7 +655,8 @@ function susunPanduan(){
     P('**Server sedang ramai:** tunggu sebentar, lalu tekan tombolnya sekali lagi. Gilir waktu pengerjaan antarkelas.'),
     P('**Nomor absen sudah dipakai:** periksa nomor absen murid tersebut.'),
     P('**Nama murid:** biasakan nama lengkap dengan huruf kapital (contoh: AHMAD FAUZAN RAMADHAN), sama di setiap tes.'),
-    P('**Salah unggah:** buka **Jurnal → Analisis**, tekan **Hapus kegiatan ini**, lalu unggah ulang.')]);
+    P('**Salah unggah:** buka **Jurnal → Analisis**, tekan **Hapus kegiatan ini**, lalu unggah ulang.'),
+    P('**Menghapus:** hapus dulu kegiatannya di menu **Jurnal**, baru Uji Kompetensinya di menu **Uji Kompetensi**. Hanya milik sekolah sendiri; data yang dihapus tidak bisa dikembalikan dari aplikasi.')]);
 
   /* Panduan murid: dua lembar kecil dalam satu halaman folio, tinggal digunting */
   function kartu(){
@@ -808,7 +809,7 @@ function detail(id){
 function vJurnal(){filterSamping(function(){
   cepat('tryoutList',F,function(){return $('hasil')},function(r){
     if(TAB!=='jurnal')return;
-    $('hasil').innerHTML=kepala('jurnal','Jurnal Persiapan TKA','Catatan kegiatan tryout')+saringan(['SD',F.mapel,F.tahun||'Semua tahun'])+'<div class="kartu gulir">'+h3('jurnal','Daftar Kegiatan')+'<table><tr><th>Tanggal</th><th>Sekolah / Guru</th><th>Uji Kompetensi</th><th class="p">Murid</th><th class="p">Rata-rata</th><th class="p">Foto</th><th></th></tr>'+r.map(function(x){return'<tr><td>'+e(x.tanggal)+'</td><td>'+e(x.sekolah)+'<br><span class="kecil">'+e(x.guru)+'</span></td><td>'+e(x.paket)+'</td><td class="p">'+x.peserta+'</td><td class="p">'+x.rata+'</td><td class="p">'+x.jumlahFoto+'</td><td><button class="k" data-d="'+e(x.id)+'">Analisis</button>'+(ME.admin?' <button class="h" data-h="'+e(x.id)+'">Hapus</button>':'')+'</td></tr>'}).join('')+'</table>'+(r.length?'':'<p>Belum ada kegiatan.</p>')+'</div><button id="uj">Unduh jurnal (Word)</button>';
+    $('hasil').innerHTML=kepala('jurnal','Jurnal Persiapan TKA','Catatan kegiatan tryout')+saringan(['SD',F.mapel,F.tahun||'Semua tahun'])+'<div class="kartu gulir">'+h3('jurnal','Daftar Kegiatan')+'<table><tr><th>Tanggal</th><th>Sekolah / Guru</th><th>Uji Kompetensi</th><th class="p">Murid</th><th class="p">Rata-rata</th><th class="p">Foto</th><th></th></tr>'+r.map(function(x){return'<tr><td>'+e(x.tanggal)+'</td><td>'+e(x.sekolah)+'<br><span class="kecil">'+e(x.guru)+'</span></td><td>'+e(x.paket)+'</td><td class="p">'+x.peserta+'</td><td class="p">'+x.rata+'</td><td class="p">'+x.jumlahFoto+'</td><td><button class="k" data-d="'+e(x.id)+'">Analisis</button>'+(ME.pengawas?'':' <button class="h" data-h="'+e(x.id)+'">Hapus</button>')+'</td></tr>'}).join('')+'</table>'+(r.length?'':'<p>Belum ada kegiatan.</p>')+'</div><button id="uj">Unduh jurnal (Word)</button>';
     document.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){detail(b.dataset.d)}});
     document.querySelectorAll('[data-h]').forEach(function(b){b.onclick=function(){
       var x=r.filter(function(y){return y.id===b.dataset.h})[0];
