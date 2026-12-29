@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jurnal Persiapan TKA SD</title>
+<style>
+:root{--biru:#2b5fd9;--tua:#1e3a8a;--muda:#eef4ff;--garis:#d6e2f7;--abu:#64748b;--merah:#d64541}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 Arial,sans-serif;color:#0f172a;background:#f8faff}
+button,input,select,textarea{font:inherit}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid #bfd0ee;border-radius:8px;background:#fff}
+input[type=checkbox]{width:18px;height:18px}
+button{padding:8px 14px;border:0;border-radius:9px;background:var(--biru);color:#fff;font-weight:bold;cursor:pointer}
+button.s{background:#fff;color:var(--biru);border:1px solid #bfd0ee}
+button.h{background:#fff;color:var(--merah);border:1px solid #f1c4c2}
+button.k{padding:4px 9px;font-size:12px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid var(--garis);padding:10px 16px}
+header b{color:var(--tua);font-size:16px}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav button{background:var(--muda);color:var(--tua)}
+nav button.aktif{background:var(--biru);color:#fff}
+.tata{display:flex;align-items:flex-start}
+aside{width:250px;flex:none;background:#fff;border-right:1px solid var(--garis);padding:14px;min-height:calc(100vh - 62px)}
+main{flex:1;min-width:0;padding:16px}
+label{display:block;margin:10px 0 4px;font-size:12px;font-weight:bold;color:var(--tua);text-transform:uppercase}
+.kartu{background:#fff;border:1px solid var(--garis);border-radius:14px;padding:14px;margin-bottom:14px}
+.kartu h3{margin:0 0 10px;color:var(--tua);font-size:16px}
+.baris{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.baris>div{flex:1;min-width:150px}
+.angka{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.angka div{background:#fff;border:1px solid var(--garis);border-radius:12px;padding:10px 18px}
+.angka small{display:block;color:var(--abu);text-transform:uppercase;font-size:11px}
+.angka b{font-size:20px;color:var(--tua)}
+.gulir{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:#fff}
+th,td{border:1px solid var(--garis);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--muda);color:var(--tua);font-size:12px;text-transform:uppercase}
+td.p,th.p{text-align:center;white-space:nowrap}
+tr.n0 td{font-weight:bold;background:#f3f7ff}
+tr.n1 td:first-child{padding-left:24px;font-weight:bold}
+tr.n2 td:first-child{padding-left:40px}
+tr.n3 td:first-child{padding-left:60px;color:#334155}
+.rendah{color:var(--merah);font-weight:bold}
+.batang{display:grid;grid-template-columns:minmax(120px,220px) 1fr 64px;gap:8px;align-items:center;margin:6px 0}
+.batang i{display:block;height:16px;border-radius:5px;background:var(--biru)}
+.batang i.b2{background:#93b4f5;height:9px;margin-top:2px}
+.cap{display:inline-block;padding:2px 8px;border-radius:20px;background:var(--muda);font-size:12px;margin:0 4px 4px 0}
+.soal{white-space:pre-wrap}
+.foto img{max-width:240px;max-height:200px;border-radius:10px;margin:0 8px 8px 0}
+#pesan{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:10px;display:none;z-index:9;max-width:90%}
+#masuk{max-width:360px;margin:12vh auto}
+dialog{border:1px solid var(--garis);border-radius:14px;width:min(720px,94vw);max-height:90vh;padding:18px}
+.kecil{font-size:12px;color:var(--abu)}
+@media(max-width:760px){.tata{display:block}aside{width:auto;min-height:0;border-right:0;border-bottom:1px solid var(--garis)}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dlg"></dialog>
+<div id="pesan"></div>
+<script>
+/* GANTI dengan alamat Web app Apps Script (berakhiran /exec) */
+var API_URL='https://script.google.com/macros/s/AKfycbxY7wpjBRbIClX6Y-P0G_1eBQNz3U3q-qEMojAxzbXGgCtFi9xhzUtL49q4vFVtR8al/exec';
+var KODE='', ME=null, TAB='rekap', F={mapel:'Bahasa Indonesia',tahun:'',sekolahId:''}, PILIH={}, SOAL=[], TRY={siswa:[],paketId:'',n:0};
+var MAPEL=['Bahasa Indonesia','Matematika'], TIPE={PG:'Pilihan ganda',MCMA:'PG kompleks (jawaban lebih dari satu)',BS:'Benar/Salah'};
+function $(id){return document.getElementById(id)}
+function e(s){return String(s===undefined||s===null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function pesan(t){var p=$('pesan');p.textContent=t;p.style.display='block';clearTimeout(p._t);p._t=setTimeout(function(){p.style.display='none'},4500)}
+function panggil(aksi,data){
+  if(API_URL.indexOf('https://script.google.com/')!==0){pesan('Alamat server belum diisi di index.html.');return Promise.reject()}
+  /* Tanpa header khusus agar Apps Script bisa menerima permintaan lintas situs. */
+  return fetch(API_URL,{method:'POST',body:JSON.stringify({kode:KODE,aksi:aksi,data:data||{}})})
+    .then(function(r){return r.json()})
+    .catch(function(x){pesan('Tidak tersambung ke server. Periksa internet. Jika sedang menyimpan, cek Jurnal dulu sebelum mengulang.');throw x})
+    .then(function(j){if(!j.ok){pesan(j.err.replace(/^Error: /,''));throw new Error(j.err)}return j.v});
+}
+function opsi(list,pilih){return list.map(function(o){return'<option value="'+e(o[0])+'"'+(String(o[0])===String(pilih)?' selected':'')+'>'+e(o[1])+'</option>'}).join('')}
+function tahunList(){var y=new Date().getFullYear(),a=[['','Semua tahun']];for(var i=y;i>=y-3;i--)a.push([i+'/'+(i+1),i+'/'+(i+1)]);return a}
+function unduh(f){var bin=atob(f.data),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));a.download=f.nama;document.body.appendChild(a);a.click();a.remove();pesan('Berkas Word diunduh.')}
+function kecilkan(file){return new Promise(function(ok,gagal){
+  var img=new Image(),url=URL.createObjectURL(file);
+  img.onload=function(){var s=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;
+    var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',0.75))};
+  img.onerror=function(){pesan('Berkas gambar tidak bisa dibaca. Pakai JPG atau PNG.');gagal()};img.src=url;
+})}
+
+/* ---------- kerangka ---------- */
+function layarMasuk(){
+  $('app').innerHTML='<div id="masuk" class="kartu"><h3>Jurnal Persiapan TKA SD</h3><p>Korwil Kecamatan Kota</p><label>Kode akses sekolah atau admin</label><input id="kode" type="password" autocomplete="off"><p><button id="bm">Masuk</button></p></div>';
+  $('bm').onclick=masuk;$('kode').onkeydown=function(ev){if(ev.key==='Enter')masuk()};
+}
+function masuk(){
+  KODE=$('kode').value.trim().toUpperCase();$('bm').disabled=true;
+  panggil('masuk').then(function(r){ME=r;kerangka();buka('rekap')},function(){$('bm').disabled=false});
+}
+function kerangka(){
+  var tabs=[['rekap','Rekap Daya Serap'],['bank','Bank Soal'],['paket','Paket Soal'],['tryout','Unggah Tryout'],['jurnal','Jurnal']];
+  if(ME.admin){tabs.splice(3,1);tabs.push(['atur','Pengaturan'])}
+  $('app').innerHTML='<header><div><b>Jurnal Persiapan TKA SD</b><div class="kecil">'+e(ME.nama)+'</div></div><nav>'+tabs.map(function(t){return'<button data-t="'+t[0]+'">'+t[1]+'</button>'}).join('')+'<button class="s" id="keluar">Keluar</button></nav></header><div id="isi"></div>';
+  document.querySelectorAll('nav [data-t]').forEach(function(b){b.onclick=function(){buka(b.dataset.t)}});
+  $('keluar').onclick=function(){KODE='';ME=null;PILIH={};TRY={siswa:[],paketId:'',n:0};layarMasuk()};
+}
+function buka(t){
+  TAB=t;
+  document.querySelectorAll('nav [data-t]').forEach(function(b){b.className=b.dataset.t===t?'aktif':''});
+  $('isi').innerHTML='<main>Memuat…</main>';
+  ({rekap:vRekap,bank:vBank,paket:vPaket,tryout:vTryout,jurnal:vJurnal,atur:vAtur})[t]();
+}
+function filterSamping(sesudah){
+  var h='<aside><b>Filter Data</b><label>Tahun pelajaran</label><select id="ft">'+opsi(tahunList(),F.tahun)+'</select><label>Mata pelajaran</label><select id="fm">'+opsi(MAPEL.map(function(m){return[m,m]}),F.mapel)+'</select>';
+  if(ME.admin)h+='<label>Sekolah</label><select id="fs">'+opsi([['','Semua sekolah']].concat(ME.sekolah.map(function(s){return[s.id,s.nama]})),F.sekolahId)+'</select>';
+  $('isi').innerHTML='<div class="tata">'+h+'</aside><main id="hasil">Memuat…</main></div>';
+  ['ft','fm','fs'].forEach(function(i){if($(i))$(i).onchange=function(){F.tahun=$('ft').value;F.mapel=$('fm').value;if($('fs'))F.sekolahId=$('fs').value;buka(TAB)}});
+  sesudah();
+}
+
+/* ---------- daya serap ---------- */
+function persen(c){return c&&c[1]?c[0]/c[1]*100:null}
+function sel(v){return'<td class="p'+(v!==null&&v<50?' rendah':'')+'">'+(v===null?'–':v.toFixed(2)+'%')+'</td>'}
+/* kolom: [[judul, capaian|'nas']] */
+function susun(mapel,dasar){
+  var out=[],ada={};
+  ME.hierarki.filter(function(r){return r[1]===mapel}).forEach(function(r){
+    var j=[r[2],r[3],r[4],r[0]];
+    j.forEach(function(x,i){
+      var k=j.slice(0,i+1).join('|');
+      if(ada[k]||!x||!dasar[k])return;ada[k]=1;
+      var nas=i===3?r[6]:ME.nasional[[mapel].concat(j.slice(0,i+1)).join('|')];
+      out.push({t:i,label:i===3?r[5]:x,k:k,nas:nas||null,hid:i===3?r[0]:''});
+    });
+  });
+  return out;
+}
+function blokCapaian(mapel,dasar,kolom,aksi){
+  var baris=susun(mapel,dasar);
+  if(!baris.length)return'<div class="kartu">Belum ada data tryout untuk pilihan ini.</div>';
+  var el=baris.filter(function(b){return b.t===0});
+  function nilai(b,c){return c==='nas'?b.nas:persen(c[b.k])}
+  var kepala=kolom.map(function(k){return'<th class="p">'+e(k[0])+'</th>'}).join('');
+  var h='<div class="kartu gulir"><h3>Ringkasan per Elemen</h3><table><tr><th>No</th><th>Elemen</th>'+kepala+'</tr>'+el.map(function(b,i){return'<tr><td>'+(i+1)+'</td><td>'+e(b.label)+'</td>'+kolom.map(function(k){return sel(nilai(b,k[1]))}).join('')+'</tr>'}).join('')+'</table></div>';
+  h+='<div class="kartu"><h3>Grafik per Elemen</h3><div class="kecil">Batang tebal: '+e(kolom[0][0])+(kolom[1]?'; batang tipis: '+e(kolom[1][0]):'')+'</div>'+el.map(function(b){
+    var a=nilai(b,kolom[0][1])||0,c=kolom[1]?nilai(b,kolom[1][1]):null;
+    return'<div class="batang"><span>'+e(b.label)+'</span><span><i style="width:'+a+'%"></i>'+(c!==null?'<i class="b2" style="width:'+c+'%"></i>':'')+'</span><b>'+a.toFixed(1)+'%</b></div>'}).join('')+'</div>';
+  h+='<div class="kartu gulir"><h3>Hierarki Detail</h3><table><tr><th>Hierarki</th>'+kepala+(aksi?'<th>Soal</th>':'')+'</tr>'+baris.map(function(b){
+    return'<tr class="n'+b.t+'"><td>'+e(b.label)+'</td>'+kolom.map(function(k){return sel(nilai(b,k[1]))}).join('')+(aksi?'<td class="p">'+(b.hid?aksi(b.hid):'')+'</td>':'')+'</tr>'}).join('')+'</table></div>';
+  return h;
+}
+function angka(list){return'<div class="angka">'+list.map(function(x){return'<div><small>'+x[0]+'</small><b>'+e(x[1])+'</b></div>'}).join('')+'</div>'}
+function vRekap(){filterSamping(function(){
+  panggil('rekap',F).then(function(r){
+    if(TAB!=='rekap')return;
+    var k=r.statKorwil,s=r.statSekolah,kol=[];
+    if(r.sekolahId)kol.push(['Sekolah',r.sekolah]);
+    kol.push(['Korwil',r.korwil],['Nasional 2025/2026','nas']);
+    var kartu=r.sekolahId?[['Siswa sekolah',s.anak],['Tryout',s.kali],['Rata-rata sekolah',s.rata],['Rata-rata korwil',k.rata]]:[['Sekolah',k.sekolah],['Peserta',k.anak],['Rata-rata',k.rata],['Capaian ≥ '+ME.target,k.capai+' dari '+k.peserta+' lembar']];
+    $('hasil').innerHTML='<h2>'+e(r.mapel)+(r.namaSekolah?' — '+e(r.namaSekolah):' — Korwil')+'</h2>'+angka(kartu)+blokCapaian(r.mapel,r.korwil,kol)+'<p class="kecil">Angka nasional berasal dari TKA resmi dengan soal berbeda; pakai sebagai gambaran pembanding saja.</p><button id="ur">Unduh rekap (Word)</button>';
+    $('ur').onclick=function(){pesan('Menyiapkan berkas…');panggil('rekapUnduh',F).then(unduh)};
+  });
+})}
+
+/* ---------- bank soal ---------- */
+function peta(){var m={};ME.hierarki.forEach(function(r){m[r[0]]=r});return m}
+function vBank(){
+  panggil('soalList').then(function(r){if(TAB!=='bank')return;SOAL=r;gambarBank()});
+}
+function gambarBank(){
+  var list=ME.hierarki.filter(function(r){return r[1]===F.mapel});
+  var h='<div class="tata"><aside><label>Mata pelajaran</label><select id="bm2">'+opsi(MAPEL.map(function(m){return[m,m]}),F.mapel)+'</select><p><button id="baru">+ Tambah soal</button></p><p class="kecil">Centang soal yang disetujui, lalu buat paket.</p><label>Nama paket</label><input id="np" placeholder="Contoh: Drilling 1 Januari"><p><button id="bp">Buat paket (<span id="jp">0</span> soal)</button></p></aside><main><h2>Bank Soal per Hierarki</h2><div class="kartu gulir"><table><tr><th>Hierarki</th><th class="p">Soal</th></tr>';
+  var lama=['','',''];
+  list.forEach(function(r){
+    [r[2],r[3],r[4]].forEach(function(x,i){if(x&&x!==lama[i]){h+='<tr class="n'+i+'"><td colspan="2">'+e(x)+'</td></tr>';lama[i]=x}});
+    var s=SOAL.filter(function(q){return q.hid===r[0]});
+    h+='<tr class="n3"><td>'+e(r[5])+s.map(kartuSoal).join('')+'</td><td class="p">'+s.length+'</td></tr>';
+  });
+  $('isi').innerHTML=h+'</table></div></main></div>';
+  hitungPilih();
+  $('bm2').onchange=function(){F.mapel=this.value;PILIH={};gambarBank()};
+  $('baru').onclick=function(){formSoal({mapel:F.mapel,tipe:'PG'})};
+  $('bp').onclick=function(){
+    var b=this;b.disabled=true;
+    panggil('paketBuat',{nama:$('np').value,soalIds:Object.keys(PILIH)}).then(function(){PILIH={};pesan('Paket dibuat.');buka('paket')},function(){b.disabled=false});
+  };
+  document.querySelectorAll('[data-pilih]').forEach(function(c){c.onchange=function(){if(c.checked)PILIH[c.dataset.pilih]=1;else delete PILIH[c.dataset.pilih];hitungPilih()}});
+  document.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){
+    var q=SOAL.filter(function(x){return x.id===b.dataset.id})[0],a=b.dataset.a;
+    if(a==='lihat')lihatSoal(q);
+    else if(a==='ubah')formSoal(Object.assign({mapel:F.mapel},q));
+    else if(a==='hapus'){if(confirm('Hapus soal ini?'))panggil('soalHapus',{id:q.id}).then(vBank)}
+    else panggil('soalStatus',{id:q.id,status:a}).then(vBank);
+  }});
+}
+function hitungPilih(){$('jp').textContent=Object.keys(PILIH).length}
+function tombol(q,a,l,c){return'<button class="k '+(c||'s')+'" data-a="'+a+'" data-id="'+e(q.id)+'">'+l+'</button> '}
+function kartuSoal(q){
+  var milik=ME.admin||q.sekolahId===ME.sekolahId,h='<div class="kartu" style="margin:8px 0 0">';
+  if(q.status==='Disetujui')h+='<input type="checkbox" data-pilih="'+e(q.id)+'"'+(PILIH[q.id]?' checked':'')+'> ';
+  h+=e(q.pertanyaan.slice(0,140))+'<div><span class="cap">'+TIPE[q.tipe]+'</span><span class="cap">'+e(q.status)+'</span><span class="cap"><b>Dipakai '+q.pakai+'×</b> tryout</span><span class="cap">Diunduh '+q.unduh+'×</span><span class="cap">'+e(q.asal)+'</span></div>';
+  h+=tombol(q,'lihat','Lihat soal');
+  if(milik&&!q.terkunci)h+=tombol(q,'ubah','Ubah');
+  if(ME.admin&&q.status!=='Disetujui')h+=tombol(q,'Disetujui','Setujui','');
+  if(ME.admin&&q.status==='Menunggu')h+=tombol(q,'Ditolak','Tolak','h');
+  if(!q.terkunci&&milik&&(ME.admin||q.status!=='Disetujui'))h+=tombol(q,'hapus','Hapus','h');
+  return h+'</div>';
+}
+function lihatSoal(q){
+  var d=$('dlg');
+  d.innerHTML='<div class="soal">'+(q.stimulus?'<p>'+e(q.stimulus)+'</p>':'')+'<div id="gs"></div><p><b>'+e(q.pertanyaan)+'</b></p>'+['a','b','c','d'].filter(function(k){return q[k]}).map(function(k){return'<div>'+k.toUpperCase()+'. '+e(q[k])+'</div>'}).join('')+'<p>Kunci: <b>'+e(q.kunci)+'</b></p><p class="kecil">'+e(peta()[q.hid][5])+'</p></div><button id="tutup">Tutup</button>';
+  d.showModal();$('tutup').onclick=function(){d.close()};
+  if(q.gambar)panggil('gambarSoal',{id:q.id}).then(function(u){if(u&&$('gs'))$('gs').innerHTML='<img style="max-width:100%" src="'+u+'">'});
+}
+function formSoal(q){
+  var d=$('dlg'),ind=ME.hierarki.filter(function(r){return r[1]===q.mapel}).map(function(r){return[r[0],r[2]+' — '+r[5]+' ['+r[4].slice(-60)+']']});
+  function ta(id,l,v,n){return'<label>'+l+'</label><textarea id="'+id+'" rows="'+(n||1)+'">'+e(v)+'</textarea>'}
+  d.innerHTML='<h3>'+(q.id?'Ubah':'Tambah')+' soal — '+e(q.mapel)+'</h3><label>Indikator</label><select id="qh">'+opsi([['','-- pilih indikator --']].concat(ind),q.hid)+'</select><label>Tipe</label><select id="qt">'+opsi(Object.keys(TIPE).map(function(k){return[k,TIPE[k]]}),q.tipe)+'</select>'+ta('qs','Teks bacaan / stimulus (boleh kosong)',q.stimulus,4)+'<label>Gambar (boleh kosong)</label><input id="qg" type="file" accept="image/*">'+ta('qp','Pertanyaan',q.pertanyaan,3)+ta('qa','A',q.a)+ta('qb','B',q.b)+ta('qc','C',q.c)+ta('qd','D',q.d)+'<label>Kunci</label><input id="qk" value="'+e(q.kunci||'')+'" placeholder="PG: B | kompleks: A,C | Benar/Salah: B,S,B"><label>Nama pembuat</label><input id="qn" value="'+e(q.pembuat||'')+'"><p class="kecil">Tulis soal karya sendiri; jangan menyalin soal dari buku atau situs tanpa izin.</p><button id="simpan">Simpan</button> <button class="s" id="batal">Batal</button>';
+  d.showModal();$('batal').onclick=function(){d.close()};
+  $('simpan').onclick=function(){
+    var b=this;b.disabled=true;
+    var f=$('qg').files[0];
+    (f?kecilkan(f):Promise.resolve('')).then(function(g){
+      return panggil('soalSimpan',{id:q.id,hid:$('qh').value,tipe:$('qt').value,stimulus:$('qs').value,pertanyaan:$('qp').value,a:$('qa').value,b:$('qb').value,c:$('qc').value,d:$('qd').value,kunci:$('qk').value,pembuat:$('qn').value,gambarBaru:g});
+    }).then(function(r){d.close();pesan(r.status==='Menunggu'?'Tersimpan, menunggu persetujuan admin.':'Soal tersimpan.');vBank()},function(){b.disabled=false});
+  };
+}
+
+/* ---------- paket ---------- */
+function vPaket(){
+  panggil('paketList').then(function(r){
+    if(TAB!=='paket')return;
+    $('isi').innerHTML='<main><h2>Paket Soal</h2><div class="kartu gulir"><table><tr><th>Nama</th><th>Mapel</th><th class="p">Soal</th><th>Dibuat oleh</th><th class="p">Diunduh</th><th>Unduh Word</th></tr>'+r.map(function(p){return'<tr><td>'+e(p.nama)+'</td><td>'+e(p.mapel)+'</td><td class="p">'+p.jumlah+'</td><td>'+e(p.asal)+'</td><td class="p">'+p.unduh+'×</td><td><button class="k" data-u="'+e(p.id)+'">Naskah soal</button> <button class="k s" data-k="'+e(p.id)+'">Kunci</button></td></tr>'}).join('')+'</table>'+(r.length?'':'<p>Belum ada paket. Buat dari tab Bank Soal.</p>')+'</div></main>';
+    document.querySelectorAll('[data-u],[data-k]').forEach(function(b){b.onclick=function(){
+      b.disabled=true;pesan('Menyiapkan berkas…');
+      panggil('paketUnduh',{id:b.dataset.u||b.dataset.k,jenis:b.dataset.k?'kunci':'soal'}).then(function(f){unduh(f);vPaket()},function(){b.disabled=false});
+    }});
+  });
+}
+
+/* ---------- unggah tryout ---------- */
+function vTryout(){
+  panggil('paketList').then(function(r){
+    if(TAB!=='tryout')return;
+    var hari=new Date(),iso=hari.getFullYear()+'-'+('0'+(hari.getMonth()+1)).slice(-2)+'-'+('0'+hari.getDate()).slice(-2);
+    $('isi').innerHTML='<main><h2>Unggah Tryout</h2><div class="kartu"><div class="baris"><div><label>Paket soal</label><select id="tp">'+opsi([['','-- pilih --']].concat(r.map(function(p){return[p.id,p.nama+' ('+p.mapel+', '+p.jumlah+' soal)']})),TRY.paketId)+'</select></div><div><label>Tanggal tes</label><input id="tt" type="date" value="'+iso+'"></div><div><label>Kelas</label><input id="tk" value="VI"></div><div><label>Nama guru</label><input id="tg"></div></div><label>Catatan kegiatan (kendala, tindak lanjut)</label><textarea id="tc" rows="3"></textarea><label>Foto kegiatan (maksimal 4)</label><input id="tf" type="file" accept="image/*" multiple></div><div class="kartu"><h3>Jawaban siswa: centang = benar</h3><label>Tempel dari Excel (kolom: nama, lalu 1/0 tiap nomor)</label><textarea id="tempel" rows="3" placeholder="Siswa 01&#9;1&#9;0&#9;1"></textarea><p><button class="s" id="pakai">Masukkan tempelan</button> <button class="s" id="tambah">+ Tambah siswa</button></p><div class="gulir" id="grid"></div></div><button id="kirim">Simpan dan analisis</button></main>';
+    function setPaket(n){if(TRY.n!==n)TRY.siswa=[];TRY.n=n;if(n&&!TRY.siswa.length)for(var i=0;i<5;i++)TRY.siswa.push({nama:'',skor:Array(n+1).join('0')});grid()}
+    $('tp').onchange=function(){TRY.paketId=this.value;var p=r.filter(function(x){return x.id===TRY.paketId})[0];setPaket(p?p.jumlah:0)};
+    $('tp').onchange();
+    $('tambah').onclick=function(){if(!TRY.n)return pesan('Pilih paket dahulu.');TRY.siswa.push({nama:'',skor:Array(TRY.n+1).join('0')});grid()};
+    $('pakai').onclick=function(){
+      if(!TRY.n)return pesan('Pilih paket dahulu.');
+      var baris=$('tempel').value.split('\n').filter(function(x){return x.trim()}),baru=[];
+      for(var i=0;i<baris.length;i++){
+        var c=baris[i].split(baris[i].indexOf('\t')>=0?'\t':/[;,]/).map(function(x){return x.trim()}),s=c.slice(1,TRY.n+1);
+        if(c.length!==TRY.n+1||!s.every(function(x){return x==='0'||x==='1'}))return pesan('Baris '+(i+1)+' harus berisi nama dan '+TRY.n+' angka 1/0.');
+        baru.push({nama:c[0],skor:s.join('')});
+      }
+      TRY.siswa=baru;grid();pesan(baru.length+' siswa dimasukkan.');
+    };
+    $('kirim').onclick=function(){
+      var b=this,foto=Array.prototype.slice.call($('tf').files);
+      var siswa=TRY.siswa.filter(function(s){return s.nama.trim()});
+      if(!TRY.paketId||!siswa.length)return pesan('Pilih paket dan isi nama siswa.');
+      if(foto.length>4)return pesan('Maksimal 4 foto.');
+      if(!foto.length&&!confirm('Belum ada foto kegiatan. Simpan tanpa foto?'))return;
+      if(!confirm('Simpan '+siswa.length+' siswa? Pastikan centang sudah benar.'))return;
+      b.disabled=true;
+      var gambar;
+      Promise.all(foto.map(kecilkan)).then(function(g){gambar=g;return panggil('tryoutSimpan',{paketId:TRY.paketId,tanggal:$('tt').value,kelas:$('tk').value,guru:$('tg').value,catatan:$('tc').value,siswa:siswa})})
+      .then(function(id){
+        TRY={siswa:[],paketId:'',n:0};pesan('Nilai tersimpan. Mengunggah foto…');
+        return gambar.reduce(function(p,g){return p.then(function(){return panggil('fotoUnggah',{id:id,data:g})})},Promise.resolve())
+          .then(function(){detail(id)},function(){pesan('Nilai sudah tersimpan, tetapi sebagian foto gagal. Jangan unggah ulang nilainya.');detail(id)});
+      },function(){b.disabled=false});
+    };
+  });
+}
+function grid(){
+  if(!TRY.n){$('grid').innerHTML='<p class="kecil">Pilih paket soal dahulu.</p>';return}
+  var h='<table><tr><th>Nama / inisial siswa</th>';for(var i=1;i<=TRY.n;i++)h+='<th class="p">'+i+'</th>';
+  h+='<th>Nilai</th><th></th></tr>';
+  TRY.siswa.forEach(function(s,r){
+    h+='<tr><td><input style="min-width:160px" data-n="'+r+'" value="'+e(s.nama)+'"></td>';
+    for(var i=0;i<TRY.n;i++)h+='<td class="p"><input type="checkbox" data-r="'+r+'" data-i="'+i+'"'+(s.skor[i]==='1'?' checked':'')+'></td>';
+    h+='<td class="p" id="v'+r+'">'+nilaiSkor(s.skor)+'</td><td><button class="k h" data-x="'+r+'">×</button></td></tr>';
+  });
+  $('grid').innerHTML=h+'</table>';
+  $('grid').querySelectorAll('[data-n]').forEach(function(x){x.oninput=function(){TRY.siswa[x.dataset.n].nama=x.value}});
+  $('grid').querySelectorAll('[data-i]').forEach(function(x){x.onchange=function(){var s=TRY.siswa[x.dataset.r],a=s.skor.split('');a[x.dataset.i]=x.checked?'1':'0';s.skor=a.join('');$('v'+x.dataset.r).textContent=nilaiSkor(s.skor)}});
+  $('grid').querySelectorAll('[data-x]').forEach(function(x){x.onclick=function(){TRY.siswa.splice(x.dataset.x,1);grid()}});
+}
+function nilaiSkor(s){return Math.round((s.split('1').length-1)/s.length*10000)/100}
+
+/* ---------- analisis satu kegiatan ---------- */
+function detail(id){
+  TAB='detail';$('isi').innerHTML='<main>Menganalisis…</main>';
+  panggil('tryoutDetail',{id:id}).then(function(r){
+    var x=r.info,P=peta();
+    var lemah=r.butir.filter(function(b){return b.persen<50}).sort(function(a,b){return a.persen-b.persen});
+    var bawah=r.siswa.filter(function(s){return s.nilai<ME.target});
+    var h='<main><button class="s" id="kembali">← Jurnal</button><h2>Analisis: '+e(x.paket)+'</h2><p>'+e(x.sekolah)+' · '+e(x.tanggal)+' · Kelas '+e(x.kelas)+' · '+e(x.guru)+' · '+e(x.mapel)+'</p>'+angka([['Peserta',x.peserta],['Rata-rata',x.rata],['Tertinggi',x.tertinggi],['Terendah',x.terendah],['Nilai ≥ '+ME.target,x.capai+' siswa']]);
+    h+='<div class="kartu"><h3>Tindak lanjut</h3>'+(lemah.length?'<p>Dahulukan pembahasan ulang '+lemah.length+' nomor yang dijawab benar oleh kurang dari separuh siswa:</p><ul>'+lemah.slice(0,5).map(function(b){return'<li>No. '+b.no+' ('+b.persen+'%): '+e(P[b.hid][5])+'</li>'}).join('')+'</ul>':'<p>Semua nomor dijawab benar oleh sedikitnya separuh siswa.</p>')+'<p>'+bawah.length+' siswa masih di bawah target '+ME.target+'.</p><p class="kecil">Indikator yang hanya diwakili 1–2 soal baru petunjuk awal; pastikan dengan latihan berikutnya.</p></div>';
+    h+=blokCapaian(x.mapel,r.capaian,[['Capaian',r.capaian],['Nasional 2025/2026','nas']]);
+    h+='<div class="kartu gulir"><h3>Analisis per nomor</h3><table><tr><th>No</th><th>Indikator</th><th class="p">Benar</th><th>Tingkat</th></tr>'+r.butir.map(function(b){return'<tr><td>'+b.no+'</td><td>'+e(P[b.hid][5])+'</td>'+sel(b.persen)+'<td>'+(b.persen>=70?'Mudah':b.persen>=30?'Sedang':'Sukar')+'</td></tr>'}).join('')+'</table></div>';
+    h+='<div class="kartu gulir"><h3>Nilai siswa</h3><table><tr><th>Nama</th><th class="p">Nilai</th><th>Nomor yang salah</th></tr>'+r.siswa.slice().sort(function(a,b){return b.nilai-a.nilai}).map(function(s){return'<tr><td>'+e(s.nama)+'</td><td class="p">'+s.nilai+'</td><td>'+(s.salah.join(', ')||'–')+'</td></tr>'}).join('')+'</table></div>';
+    h+='<div class="kartu foto"><h3>Dokumentasi kegiatan</h3>'+(r.foto.length?r.foto.map(function(u){return'<img src="'+u+'" alt="Foto kegiatan">'}).join(''):'Belum ada foto.')+(r.foto.length<4?'<label>Tambah foto</label><input id="af" type="file" accept="image/*">':'')+(x.catatan?'<p><b>Catatan:</b> '+e(x.catatan)+'</p>':'')+'</div><button class="h" id="hapusT">Hapus kegiatan ini</button></main>';
+    $('isi').innerHTML=h;
+    $('kembali').onclick=function(){buka('jurnal')};
+    if($('af'))$('af').onchange=function(){var f=this.files[0];if(f)kecilkan(f).then(function(g){return panggil('fotoUnggah',{id:id,data:g})}).then(function(){detail(id)})};
+    $('hapusT').onclick=function(){if(confirm('Hapus kegiatan beserta semua nilainya? Tidak bisa dibatalkan dari aplikasi.'))panggil('tryoutHapus',{id:id}).then(function(){buka('jurnal')})};
+  },function(){buka('jurnal')});
+}
+
+/* ---------- jurnal ---------- */
+function vJurnal(){filterSamping(function(){
+  panggil('tryoutList',F).then(function(r){
+    if(TAB!=='jurnal')return;
+    $('hasil').innerHTML='<h2>Jurnal Persiapan TKA</h2><div class="kartu gulir"><table><tr><th>Tanggal</th><th>Sekolah / Guru</th><th>Paket</th><th class="p">Siswa</th><th class="p">Rata-rata</th><th class="p">Foto</th><th></th></tr>'+r.map(function(x){return'<tr><td>'+e(x.tanggal)+'</td><td>'+e(x.sekolah)+'<br><span class="kecil">'+e(x.guru)+'</span></td><td>'+e(x.paket)+'</td><td class="p">'+x.peserta+'</td><td class="p">'+x.rata+'</td><td class="p">'+x.jumlahFoto+'</td><td><button class="k" data-d="'+e(x.id)+'">Analisis</button></td></tr>'}).join('')+'</table>'+(r.length?'':'<p>Belum ada kegiatan.</p>')+'</div><button id="uj">Unduh jurnal (Word)</button>';
+    document.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){detail(b.dataset.d)}});
+    $('uj').onclick=function(){pesan('Menyiapkan berkas…');panggil('jurnalUnduh',F).then(unduh)};
+  });
+})}
+
+/* ---------- pengaturan (admin) ---------- */
+function vAtur(){
+  $('isi').innerHTML='<main><h2>Pengaturan</h2><div class="kartu"><h3>Tambah sekolah</h3><p class="kecil">Satu nama per baris.</p><textarea id="ns" rows="5"></textarea><p><button id="ts">Tambah</button></p></div><div class="kartu gulir"><h3>Kode akses sekolah</h3><table><tr><th>Sekolah</th><th>Kode</th><th></th></tr>'+ME.sekolah.map(function(s){return'<tr><td>'+e(s.nama)+'</td><td><code>'+e(s.kode)+'</code></td><td><button class="k s" data-g="'+e(s.id)+'">Ganti kode</button></td></tr>'}).join('')+'</table></div><div class="kartu"><h3>Target nilai siswa</h3><input id="tn" type="number" min="1" max="100" value="'+ME.target+'"><p><button id="st">Simpan target</button></p></div></main>';
+  function segar(){panggil('masuk').then(function(r){ME=r;vAtur()})}
+  $('ts').onclick=function(){this.disabled=true;panggil('sekolahTambah',{nama:$('ns').value}).then(function(n){pesan(n+' sekolah ditambahkan.');segar()},segar)};
+  $('st').onclick=function(){panggil('targetSimpan',{target:$('tn').value}).then(function(){pesan('Target disimpan.');segar()})};
+  document.querySelectorAll('[data-g]').forEach(function(b){b.onclick=function(){if(confirm('Ganti kode? Kode lama tidak berlaku lagi.'))panggil('sekolahKodeBaru',{id:b.dataset.g}).then(segar)}});
+}
+layarMasuk();
+</script>
+</body>
+</html>
