@@ -107,6 +107,7 @@ code{background:var(--muda);padding:3px 8px;border-radius:7px;color:var(--tua);f
 .peran.murid{color:#8a5200;background:#fff3df;border-color:#f5d59b}
 .wajib{color:#c62828;font-weight:700;margin:0 0 7px}.wajib span{display:block;font-weight:600}
 #mn{text-transform:uppercase}
+.saran{display:flex;flex-direction:column;gap:6px;margin-top:6px}.saran button{text-align:left;background:var(--muda);color:var(--tua);border-color:#bcd0fa;box-shadow:none}
 .halaman-masuk{min-height:100vh;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(160deg,#eaf1ff,#f9fbff 55%)}
 #masuk{width:min(420px,92vw);margin:16px auto;padding:28px;text-align:center}
 #masuk h1{margin:14px 0 2px;color:var(--tua);font-size:21px;font-weight:800}
@@ -195,7 +196,13 @@ function muridMasuk(){
 }
 function dataDiri(u){
   var lama=simpanan('uk:'+u.pin)||{};
-  $('app').innerHTML='<div class="murid"><p>'+peran('murid')+'</p>'+kepala('uji',u.nama,u.mapel+' · '+u.soal.length+' soal')+'<p><span class="cap">'+e(u.sekolah)+'</span><span class="cap">Kelas '+e(u.kelas)+'</span></p>'+'<div class="kartu">'+h3('orang','Tulis identitasmu')+'<label for="mn">Nama lengkap</label><p class="wajib" id="pn-murid">Tulis NAMA LENGKAP dengan HURUF KAPITAL, jangan disingkat.<span>Contoh: AHMAD FAUZAN RAMADHAN</span></p><input id="mn" maxlength="60" autocomplete="off" autocapitalize="characters" aria-describedby="pn-murid" value="'+e(lama.nama||'')+'"><label for="ma">Nomor absen</label><input id="ma" type="number" min="1" max="99" inputmode="numeric" value="'+e(lama.absen||'')+'"><p><button id="lanjut">Lihat soal</button></p></div></div>'+KAKI;
+  $('app').innerHTML='<div class="murid"><p>'+peran('murid')+'</p>'+kepala('uji',u.nama,u.mapel+' · '+u.soal.length+' soal')+'<p><span class="cap">'+e(u.sekolah)+'</span><span class="cap">Kelas '+e(u.kelas)+'</span></p>'+'<div class="kartu">'+h3('orang','Tulis identitasmu')+'<label for="mn">Nama lengkap</label><p class="wajib" id="pn-murid">Tulis NAMA LENGKAP dengan HURUF KAPITAL, jangan disingkat.<span>Contoh: AHMAD FAUZAN RAMADHAN</span></p><input id="mn" maxlength="60" autocomplete="off" autocapitalize="characters" aria-describedby="pn-murid" value="'+e(lama.nama||'')+'"><div class="saran" id="sr" aria-live="polite"></div><label for="ma">Nomor absen</label><input id="ma" type="number" min="1" max="99" inputmode="numeric" value="'+e(lama.absen||'')+'"><p><button id="lanjut">Lihat soal</button></p></div></div>'+KAKI;
+  $('mn').oninput=function(){
+    var cari=$('mn').value.replace(/\s+/g,' ').trim().toUpperCase();
+    var cocok=cari.length<3?[]:(u.kenal||[]).filter(function(x){return x[0]!==cari&&(' '+x[0]).indexOf(' '+cari)>=0}).slice(0,6);
+    $('sr').innerHTML=cocok.map(function(x,i){return'<button type="button" data-i="'+i+'">'+e(x[0])+(x[1]?' · absen '+x[1]:'')+'</button>'}).join('');
+    $('sr').querySelectorAll('button').forEach(function(b){b.onclick=function(){var x=cocok[b.dataset.i];$('mn').value=x[0];if(x[1])$('ma').value=x[1];$('sr').innerHTML=''}});
+  };
   $('lanjut').onclick=function(){
     var nama=$('mn').value.trim().replace(/\s+/g,' ').toUpperCase(),absen=+$('ma').value;
     if(nama.length<2||!(absen>=1&&absen<=99&&absen%1===0))return pesan('Isi nama dan nomor absen dengan benar.');
@@ -562,7 +569,7 @@ function susunPanduan(){
   function kartu(){
     var isiK=[P('**PANDUAN MURID**',{s:15,a:0,p:{alignment:C}}),P('Uji Kompetensi TKA SD',{s:12,a:120,p:{alignment:C}}),
       P('Alamat web: **'+alamat+'**',{s:12,a:80}),P('Kode soal dari guru: ____________________',{s:12,a:140})];
-    isiK=isiK.concat(langkahM(['Buka alamat web di HP atau komputer.','Ketik **kode soal** dari guru, lalu tekan **Mulai mengerjakan**.','Tulis **NAMA LENGKAP** dengan **HURUF KAPITAL** (contoh: AHMAD FAUZAN RAMADHAN) dan **nomor absenmu**, lalu tekan **Lihat soal**.','Baca teks dan soal dengan teliti, lalu pilih jawabanmu.','Ada soal yang jawabannya **lebih dari satu**: centang semua yang benar.','Periksa lagi. Tekan **Kirim jawaban**, lalu **OK**. Jawaban yang sudah dikirim tidak bisa diubah.','Lihat nilaimu, lalu tekan **Selesai**.']));
+    isiK=isiK.concat(langkahM(['Buka alamat web di HP atau komputer.','Ketik **kode soal** dari guru, lalu tekan **Mulai mengerjakan**.','Tulis **NAMA LENGKAP** dengan **HURUF KAPITAL** (contoh: AHMAD FAUZAN RAMADHAN) dan **nomor absenmu**, atau klik namamu bila muncul. Tekan **Lihat soal**.','Baca teks dan soal dengan teliti, lalu pilih jawabanmu.','Ada soal yang jawabannya **lebih dari satu**: centang semua yang benar.','Periksa lagi. Tekan **Kirim jawaban**, lalu **OK**. Jawaban yang sudah dikirim tidak bisa diubah.','Lihat nilaimu, lalu tekan **Selesai**.']));
     isiK.push(P('Kerjakan sendiri dengan jujur. Jika ada kendala, angkat tangan dan beri tahu guru.',{s:11,a:0,bef:80}));
     return new D.Table({columnWidths:[10800],width:{size:10800,type:D.WidthType.DXA},rows:[new D.TableRow({cantSplit:true,children:[new D.TableCell({width:{size:10800,type:D.WidthType.DXA},margins:{top:200,bottom:200,left:300,right:300},borders:{top:PUTUS,bottom:PUTUS,left:PUTUS,right:PUTUS},children:isiK})]})]})}
   function langkahM(list){var ref='n'+(nomor++);daftar.push(ref);return list.map(function(t){return P(t,{s:12,a:60,p:{numbering:{reference:ref,level:0}}})})}
