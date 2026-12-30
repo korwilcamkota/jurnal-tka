@@ -201,7 +201,7 @@ function layarMasuk(){
   $('app').innerHTML='<div class="halaman-masuk"><div id="masuk" class="kartu"><span class="tanda">'+ik('buku')+'</span><h1>Jurnal Persiapan TKA SD</h1><p class="sub">Korwil Kecamatan Kota</p>'+
     '<label for="kodesoal">Murid: ketik kode soal dari guru</label><input id="kodesoal" autocomplete="off" autocapitalize="characters" maxlength="12" value="'+e(awal)+'"><p><button id="bs">Mulai mengerjakan</button></p></div>'+
     '<div id="masukGuru" class="kartu"><label for="kode">Guru, pengawas, atau admin: kode akses</label><input id="kode" type="password" autocomplete="off"><p><button id="bm" class="s">Masuk</button></p><p style="margin-bottom:0"><button class="k s" id="pdm">Unduh panduan guru dan murid (Word)</button></p></div>'+KAKI+'</div>';
-  $('pdm').onclick=unduhPanduan;$('bm').onclick=masuk;$('kode').onkeydown=function(ev){if(ev.key==='Enter')masuk()};
+  $('pdm').onclick=unduhPanduan;$('bm').onclick=function(){masuk()};$('kode').onkeydown=function(ev){if(ev.key==='Enter')masuk()};
   $('bs').onclick=muridMasuk;$('kodesoal').onkeydown=function(ev){if(ev.key==='Enter')muridMasuk()};
 }
 
@@ -285,9 +285,13 @@ function lembar(u,saya){
   };
 }
 
-function masuk(){
+/* Tetap masuk saat halaman dimuat ulang: hanya selama tab ini terbuka, dihapus saat Keluar. */
+function ingatMasuk(v){try{if(v===undefined)return JSON.parse(sessionStorage.getItem('masuk'));if(v===null)sessionStorage.removeItem('masuk');else sessionStorage.setItem('masuk',JSON.stringify(v))}catch(x){return null}}
+window.addEventListener('pagehide',function(){if(ME)ingatMasuk({kode:KODE,tab:TAB==='detail'?'jurnal':TAB,f:F})});
+function masuk(pulih){
+  if(pulih&&pulih.kode){$('kode').value=pulih.kode;pesan('Membuka kembali halaman…')}
   KODE=$('kode').value.trim().toUpperCase();$('bm').disabled=true;
-  panggil('masuk').then(function(r){if(r.versi!==2){pesan('Server belum versi 2. Perbarui Apps Script lalu buat deployment versi baru.');$('bm').disabled=false;return}ME=r;lupakan();kerangka();buka('rekap');pramuat('soalList');pramuat('paketList');pramuat('tryoutList',F)},function(){$('bm').disabled=false});
+  panggil('masuk').then(function(r){if(r.versi!==2){pesan('Server belum versi 2. Perbarui Apps Script lalu buat deployment versi baru.');$('bm').disabled=false;return}ME=r;lupakan();kerangka();if(pulih&&pulih.f)F=pulih.f;buka(pulih&&pulih.tab&&document.querySelector('nav [data-t="'+pulih.tab+'"]')?pulih.tab:'rekap');pramuat('soalList');pramuat('paketList');pramuat('tryoutList',F)},function(x){if(/Kode akses/.test(x&&x.message))ingatMasuk(null);$('bm').disabled=false});
 }
 function kerangka(){
   var tabs=[['rekap','Rekap Daya Serap'],['bank','Bank Soal'],['paket','Uji Kompetensi'],['jurnal','Jurnal']];
@@ -297,10 +301,11 @@ function kerangka(){
   $('app').innerHTML='<header><div class="merek"><span class="tanda">'+ik('buku')+'</span><div><b>Jurnal Persiapan TKA SD</b><span class="sub">'+peran(ME.admin?'admin':ME.pengawas?'pengawas':'guru')+e(ME.admin?'Korwil Kecamatan Kota':ME.pengawas?'Semua sekolah · hanya melihat':ME.nama)+'</span></div></div><nav>'+tabs.map(function(t){return'<button data-t="'+t[0]+'">'+ik(gambar[t[0]])+t[1]+'</button>'}).join('')+'<button id="panduan">'+ik('jurnal')+'Panduan</button><button id="keluar">'+ik('keluar')+'Keluar</button></nav></header><div id="isi"></div>'+KAKI;
   document.querySelectorAll('nav [data-t]').forEach(function(b){b.onclick=function(){buka(b.dataset.t)}});
   $('panduan').onclick=unduhPanduan;
-  $('keluar').onclick=function(){KODE='';ME=null;PILIH={};F.sekolahId='';if($('bahas'))$('bahas').remove();document.body.style.overflow='';$('app').className='';layarMasuk()};
+  $('keluar').onclick=function(){ingatMasuk(null);KODE='';ME=null;PILIH={};F.sekolahId='';if($('bahas'))$('bahas').remove();document.body.style.overflow='';$('app').className='';layarMasuk()};
 }
 function buka(t){
   TAB=t;
+  ingatMasuk({kode:KODE,tab:t,f:F});
   document.querySelectorAll('nav [data-t]').forEach(function(b){b.className=b.dataset.t===t?'aktif':''});
   $('isi').innerHTML='<main>Memuat…</main>';
   ({rekap:vRekap,bank:vBank,paket:vPaket,jurnal:vJurnal,atur:vAtur})[t]();
@@ -830,6 +835,7 @@ function vAtur(){
   document.querySelectorAll('[data-g]').forEach(function(b){b.onclick=function(){if(confirm('Ganti kode? Kode lama tidak berlaku lagi.'))panggil('sekolahKodeBaru',{id:b.dataset.g}).then(segar)}});
 }
 layarMasuk();
+if(!new URLSearchParams(location.search).get('soal')&&ingatMasuk())masuk(ingatMasuk());
 </script>
 </body>
 </html>
